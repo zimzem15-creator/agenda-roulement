@@ -9752,7 +9752,7 @@
 
 
   // =========================================================================
-  // 15. PARTAGE (JOURNÉE DÉTAILLÉE, SEMAINE LUN->DIM, RDV PERSO)
+  // 15. PARTAGE (JOURNÉE DÉTAILLÉE EN IMAGE PNG, SEMAINE EN IMAGE PNG, RDV PERSO)
   // =========================================================================
   async function shareOrCopyText(title, text) {
     if (!text) return;
@@ -9779,19 +9779,83 @@
     }
   }
 
+  function canvasRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function canvasDrawPill(ctx, text, x, y, opts) {
+    const padX = (opts && opts.padX) || 10;
+    const h = (opts && opts.h) || 26;
+    const r = (opts && opts.r) || 6;
+    ctx.font = (opts && opts.font) || '900 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const tw = ctx.measureText(text).width;
+    const w = Math.ceil(tw + padX * 2);
+    canvasRoundRect(ctx, x, y, w, h, r);
+    ctx.fillStyle = (opts && opts.bg) || '#bfdbfe';
+    ctx.fill();
+    if (opts && opts.border) {
+      ctx.strokeStyle = opts.border;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = (opts && opts.color) || '#0f172a';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(text, x + padX, y + h / 2 + 0.5);
+    return w;
+  }
+
+  function wrapCanvasText(ctx, text, maxW) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    if (!words.length) return [''];
+    const out = [];
+    let cur = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const test = cur + ' ' + words[i];
+      if (ctx.measureText(test).width <= maxW) {
+        cur = test;
+      } else {
+        out.push(cur);
+        cur = words[i];
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  async function shareCanvasAsImage(canvas, fileName, title, fallbackText) {
+    try {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (blob) {
+        const file = new File([blob], fileName || 'agenda-roulement.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ title: title || 'Agenda Roulement', files: [file] });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+      }
+    } catch (e) {}
+    // Repli texte si le partage de fichier image n'est pas supporté par le navigateur
+    await shareOrCopyText(title, fallbackText);
+  }
+
   function formatHourLower(timeStr) {
     const n = normalizeTime(timeStr);
     return n ? n.replace(':', 'h') : '';
   }
 
-  function formatDetailedTourText(dateKey, t) {
-    if (!t) return '';
-    const lines = [];
-    if (dateKey) lines.push(formatDateFR(dateKey).toUpperCase());
-    const psTxt = `${t.psPlace || ''} ${formatH(t.psTime)}`.replace(/\s+/g, ' ').trim();
-    lines.push(`${t.code || ''} — PS ${psTxt}`.trim());
-
-    const steps = Array.isArray(t.steps) ? t.steps : [];
+  function getOrderedStepsForTour(t) {
+    const steps = Array.isArray(t && t.steps) ? t.steps : [];
     const isPreTrainItem = (s) => {
       if (!s) return false;
       if (s.type === 'RELEVE_AV' || s.type === 'RS') return true;
@@ -9838,32 +9902,39 @@
       ordered.push({ st: curSt, origIdx: rIdx });
       rIdx++;
     }
+    return { steps, ordered };
+  }
 
+  function getTourDisplayLines(t) {
+    const { steps, ordered } = getOrderedStepsForTour(t);
+    const out = [];
     ordered.forEach(({ st, origIdx }) => {
       if (!st) return;
       if (st.type === 'PC' || st.type === 'VAR') {
-        lines.push(st.type);
+        out.push({ text: st.type, dotColor: '#0d9488' });
       } else if (st.type === 'TRAIN') {
         const dep = [st.orig || '', formatH(st.depTime)].filter(Boolean).join(' ');
         const arr = [st.dest || '', formatH(st.arrTime)].filter(Boolean).join(' ');
         const route = (dep && arr) ? `${dep} → ${arr}` : (dep || arr);
-        lines.push(`TRAIN ${(st.num || '').trim()} ${route}${st.tsfr ? ' [TSFR]' : ''}`.replace(/\s+/g, ' ').trim());
+        const txt = `${(st.num || '').trim() || 'TRAIN'} ${route}${st.tsfr ? ' [TSFR]' : ''}`.replace(/\s+/g, ' ').trim();
+        const hasCompo = Boolean(formatCompoLine(st) || [st.loc, st.wagons, st.length, st.mass, st.kvb].filter(Boolean).join(' ').trim());
+        out.push({ text: txt, dotColor: hasCompo ? '#0d9488' : '#dc2626' });
       } else if (st.type === 'EV' || st.type === 'EVLOC') {
         const dep = [st.orig || '', formatH(st.depTime)].filter(Boolean).join(' ');
         const arr = [st.dest || '', formatH(st.arrTime)].filter(Boolean).join(' ');
         const route = (dep && arr) ? `${dep} → ${arr}` : (dep || arr);
         const mid = st.num ? `(${st.num})` : '';
-        lines.push(`${st.type} ${route} ${mid}`.replace(/\s+/g, ' ').trim());
+        out.push({ text: `${st.type} ${route} ${mid}`.replace(/\s+/g, ' ').trim(), dotColor: '#0d9488' });
       } else if (st.type === 'TAXI') {
         const dep = [st.orig || '', formatH(st.depTime)].filter(Boolean).join(' ');
         const arr = [st.dest || '', formatH(st.arrTime)].filter(Boolean).join(' ');
         const route = (dep && arr) ? `${dep} → ${arr}` : (dep || arr);
-        lines.push(`TAXI ${route}`.replace(/\s+/g, ' ').trim());
+        out.push({ text: `TAXI ${route}`.replace(/\s+/g, ' ').trim(), dotColor: '#0d9488' });
       } else if (st.type === 'MNV') {
         const t1 = formatH(st.depTime);
         const t2 = formatH(st.arrTime);
         const times = (t1 && t2) ? `${t1} → ${t2}` : (t1 || t2);
-        lines.push(`MNV ${(st.place || '').trim()} ${times}`.replace(/\s+/g, ' ').trim());
+        out.push({ text: `MNV ${(st.place || '').trim()} ${times}`.replace(/\s+/g, ' ').trim(), dotColor: '#0d9488' });
       } else if (st.type === 'RELEVE_AV' || st.type === 'RELEVE_AP' || st.type === 'RS' || st.type === 'MS') {
         const sym = st.type === 'RELEVE_AV' ? '↓' : (st.type === 'RELEVE_AP' ? '↑' : st.type);
         let trNum = (st.num || '').trim();
@@ -9874,17 +9945,138 @@
             for (let j = origIdx - 1; j >= 0; j--) if (steps[j] && steps[j].type === 'TRAIN') { trNum = (steps[j].num || '').trim(); break; }
           }
         }
-        lines.push(`${trNum} ${sym} ${formatH(st.time || '')}`.replace(/\s+/g, ' ').trim());
+        out.push({ text: `${trNum} ${sym} ${formatH(st.time || '')}`.replace(/\s+/g, ' ').trim(), dotColor: '#0d9488' });
       }
     });
+    return out;
+  }
 
+  function formatDetailedTourText(dateKey, t) {
+    if (!t) return '';
+    const lines = [];
+    if (dateKey) lines.push(formatDateFR(dateKey).toUpperCase());
+    const psTxt = `${t.psPlace || ''} ${formatH(t.psTime)}`.replace(/\s+/g, ' ').trim();
+    lines.push(`${t.code || ''} — PS ${psTxt}`.trim());
+    getTourDisplayLines(t).forEach(item => lines.push(`• ${item.text}`));
     if (t.fsTime || t.fsPlace) {
       const fsTxt = `${t.fsPlace || ''} ${formatH(t.fsTime)}`.replace(/\s+/g, ' ').trim();
       const rhrTag = isRHRPlace(t.fsPlace) ? ` [RHR ${(t.fsPlace || '').trim().toUpperCase()}]` : '';
       lines.push(`FS ${fsTxt}${rhrTag}`);
     }
-    return lines.join('
-');
+    return lines.join('\n');
+  }
+
+  function buildTourCardCanvas(entries) {
+    const isDark = document.body.classList.contains('dark-mode');
+    const W = 440;
+    const scale = 2;
+    const outerPad = 18;
+    const cardPadX = 14;
+    const cardPadY = 12;
+    const lineH = 24;
+    const fontTask = '800 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const fontDate = '800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const fontPill = '900 14.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+    const tmpCanvas = document.createElement('canvas');
+    const mCtx = tmpCanvas.getContext('2d');
+    mCtx.font = fontTask;
+    const maxTextW = W - outerPad * 2 - cardPadX * 2 - 20;
+
+    // Pré-calcul des hauteurs de chaque bloc
+    const measured = entries.map(entry => {
+      const t = entry.tour;
+      const rawLines = getTourDisplayLines(t);
+      const wrappedRows = [];
+      rawLines.forEach(item => {
+        const sub = wrapCanvasText(mCtx, item.text, maxTextW);
+        sub.forEach((s, idx) => wrappedRows.push({ text: s, dotColor: idx === 0 ? item.dotColor : null }));
+      });
+      const hasFs = Boolean(t.fsTime || t.fsPlace);
+      const dateH = entry.dateKey ? 28 : 0;
+      const cardH = cardPadY * 2 + 30 + (wrappedRows.length ? (8 + wrappedRows.length * lineH) : 4) + (hasFs ? 36 : 0);
+      return { entry, wrappedRows, hasFs, dateH, cardH };
+    });
+
+    const gapBetween = 16;
+    const totalH = outerPad * 2 + measured.reduce((acc, m, i) => acc + m.dateH + m.cardH + (i > 0 ? gapBetween : 0), 0);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(totalH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Fond global
+    ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
+    ctx.fillRect(0, 0, W, totalH);
+
+    let y = outerPad;
+    measured.forEach((m, idx) => {
+      if (idx > 0) y += gapBetween;
+      const t = m.entry.tour;
+
+      // Date centrée au-dessus du rectangle
+      if (m.entry.dateKey) {
+        ctx.font = fontDate;
+        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(formatDateFR(m.entry.dateKey), W / 2, y + 11);
+        y += m.dateH;
+      }
+
+      // Rectangle vert sarcelle (même présentation que la fenêtre détail)
+      const cx = outerPad;
+      const cw = W - outerPad * 2;
+      canvasRoundRect(ctx, cx, y, cw, m.cardH, 14);
+      ctx.fillStyle = isDark ? '#0f172a' : '#e8eef6';
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(45, 212, 191, 0.65)' : 'rgba(13, 148, 136, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      let innerY = y + cardPadY;
+
+      // Ligne PS (gauche) + Code tournée (droite)
+      const psTxt = `${t.psPlace || ''} ${formatH(t.psTime)}`.replace(/\s+/g, ' ').trim();
+      if (psTxt) {
+        canvasDrawPill(ctx, psTxt, cx + cardPadX, innerY, { bg: '#bfdbfe', border: '#93c5fd', color: '#0f172a', h: 28, padX: 10, font: fontPill });
+      }
+      if (t.code) {
+        ctx.font = fontPill;
+        const codeW = Math.ceil(ctx.measureText(t.code).width + 20);
+        canvasDrawPill(ctx, t.code, cx + cw - cardPadX - codeW, innerY, { bg: '#bfdbfe', border: '#93c5fd', color: '#0f172a', h: 28, padX: 10, font: fontPill });
+      }
+      innerY += 36;
+
+      // Tâches avec puces colorées
+      ctx.font = fontTask;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      m.wrappedRows.forEach(row => {
+        if (row.dotColor) {
+          ctx.fillStyle = row.dotColor;
+          ctx.beginPath();
+          ctx.arc(cx + cardPadX + 5, innerY + lineH / 2, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#000000';
+        ctx.fillText(row.text, cx + cardPadX + 16, innerY + lineH / 2 + 0.5);
+        innerY += lineH;
+      });
+
+      // Pastille FS en bas à gauche
+      if (m.hasFs) {
+        innerY += 6;
+        const fsTxt = `${t.fsPlace || ''} ${formatH(t.fsTime)}`.replace(/\s+/g, ' ').trim();
+        canvasDrawPill(ctx, fsTxt, cx + cardPadX, innerY, { bg: '#bfdbfe', border: '#93c5fd', color: '#0f172a', h: 28, padX: 10, font: fontPill });
+      }
+
+      y += m.cardH;
+    });
+
+    return canvas;
   }
 
   function findLinkedRhrReturnTour(dateKey, tourObj) {
@@ -9926,8 +10118,10 @@
   if (btnDayDetailShare) {
     btnDayDetailShare.addEventListener('click', () => {
       if (currentDayDetailTemplateCtx && currentDayDetailTemplateCtx.tourObj) {
-        const txt = formatDetailedTourText('', currentDayDetailTemplateCtx.tourObj);
-        shareOrCopyText(`Tournée ${currentDayDetailTemplateCtx.tourObj.code || ''}`, txt);
+        const tObj = currentDayDetailTemplateCtx.tourObj;
+        const canvas = buildTourCardCanvas([{ dateKey: '', tour: tObj }]);
+        const txt = formatDetailedTourText('', tObj);
+        shareCanvasAsImage(canvas, `tournee-${(tObj.code || 'detail').toLowerCase()}.png`, `Tournée ${tObj.code || ''}`, txt);
         return;
       }
       if (!currentDayDetailKey) return;
@@ -9951,7 +10145,9 @@
           btnOnly.innerHTML = `<span>Partager ${t.code || 'cette tournée'} uniquement</span><span class="train-pick-sub">Aller seul</span>`;
           btnOnly.addEventListener('click', () => {
             if (trainPickerModal) trainPickerModal.classList.remove('open');
-            shareOrCopyText(`Tournée ${t.code || ''}`, formatDetailedTourText(currentDayDetailKey, t));
+            const canvas = buildTourCardCanvas([{ dateKey: currentDayDetailKey, tour: t }]);
+            const txt = formatDetailedTourText(currentDayDetailKey, t);
+            shareCanvasAsImage(canvas, `tournee-${(t.code || 'aller').toLowerCase()}.png`, `Tournée ${t.code || ''}`, txt);
           });
 
           const btnBoth = document.createElement('button');
@@ -9960,10 +10156,12 @@
           btnBoth.innerHTML = `<span>Partager avec le retour (${linkedRet.tour.code || ''})</span><span class="train-pick-sub">Aller + Retour</span>`;
           btnBoth.addEventListener('click', () => {
             if (trainPickerModal) trainPickerModal.classList.remove('open');
-            const fullTxt = formatDetailedTourText(currentDayDetailKey, t) + '
-
-' + formatDetailedTourText(linkedRet.dateKey, linkedRet.tour);
-            shareOrCopyText(`Tournées ${t.code || ''} / ${linkedRet.tour.code || ''}`, fullTxt);
+            const canvas = buildTourCardCanvas([
+              { dateKey: currentDayDetailKey, tour: t },
+              { dateKey: linkedRet.dateKey, tour: linkedRet.tour }
+            ]);
+            const fullTxt = formatDetailedTourText(currentDayDetailKey, t) + '\n\n' + formatDetailedTourText(linkedRet.dateKey, linkedRet.tour);
+            shareCanvasAsImage(canvas, `rhr-${(t.code || 'aller').toLowerCase()}-${(linkedRet.tour.code || 'retour').toLowerCase()}.png`, `Tournées ${t.code || ''} / ${linkedRet.tour.code || ''}`, fullTxt);
           });
 
           trainPickerModalBody.append(btnOnly, btnBoth);
@@ -9972,11 +10170,13 @@
         return;
       }
 
-      shareOrCopyText(`Tournée ${t.code || ''}`, formatDetailedTourText(currentDayDetailKey, t));
+      const canvas = buildTourCardCanvas([{ dateKey: currentDayDetailKey, tour: t }]);
+      const txt = formatDetailedTourText(currentDayDetailKey, t);
+      shareCanvasAsImage(canvas, `tournee-${(t.code || 'jour').toLowerCase()}.png`, `Tournée ${t.code || ''}`, txt);
     });
   }
 
-  // ----- Partage Semaine (Lundi -> Dimanche + option semaine suivante) -----
+  // ----- Partage Semaine (Lundi -> Dimanche + option semaine suivante, en image PNG) -----
   const shareWeekModal = document.getElementById('shareWeekModal');
   const shareWeekModalTitle = document.getElementById('shareWeekModalTitle');
   const chkShareNextWeek = document.getElementById('chkShareNextWeek');
@@ -10032,8 +10232,172 @@
         lines.push(buildDaySummaryLineForShare(addDays(mondayDate, i)));
       }
     }
-    return lines.join('
-');
+    return lines.join('\n');
+  }
+
+  function buildWeekCardCanvas(mondayDate, includeNextWeek) {
+    const isDark = document.body.classList.contains('dark-mode');
+    const W = 460;
+    const scale = 2;
+    const outerPad = 16;
+    const rowH = 38;
+    const weekGap = 14;
+    const hdrH = 32;
+    const totalWeeks = includeNextWeek ? 2 : 1;
+
+    const dowBgLight = ['#ffe4e6', '#eff6ff', '#ecfdf5', '#fefce8', '#f5f3ff', '#fff1f2', '#eef2ff'];
+    const dowBgDark = ['#2a1620', '#141d2e', '#112224', '#1e2018', '#1a1829', '#241820', '#171d30'];
+    const dowBg = isDark ? dowBgDark : dowBgLight;
+
+    const weeksH = totalWeeks * (7 * rowH) + (totalWeeks > 1 ? weekGap : 0);
+    const totalH = outerPad * 2 + hdrH + weeksH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(totalH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = isDark ? '#1e293b' : '#ffffff';
+    ctx.fillRect(0, 0, W, totalH);
+
+    // Titre en haut
+    const dd1 = String(mondayDate.getDate()).padStart(2, '0');
+    const mm1 = String(mondayDate.getMonth() + 1).padStart(2, '0');
+    const endDt = addDays(mondayDate, includeNextWeek ? 13 : 6);
+    const dd2 = String(endDt.getDate()).padStart(2, '0');
+    const mm2 = String(endDt.getMonth() + 1).padStart(2, '0');
+    const titleTxt = includeNextWeek
+      ? `Semaines du ${dd1}/${mm1} au ${dd2}/${mm2}`
+      : `Semaine du ${dd1}/${mm1} au ${dd2}/${mm2}`;
+
+    ctx.font = '800 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(titleTxt, W / 2, outerPad + 12);
+
+    const cx = outerPad;
+    const cw = W - outerPad * 2;
+    let y = outerPad + hdrH;
+
+    for (let wk = 0; wk < totalWeeks; wk++) {
+      if (wk > 0) y += weekGap;
+      const boxY = y;
+      const boxH = 7 * rowH;
+
+      // Clip dans le rectangle arrondi de la semaine
+      ctx.save();
+      canvasRoundRect(ctx, cx, boxY, cw, boxH, 12);
+      ctx.clip();
+
+      for (let d = 0; d < 7; d++) {
+        const dt = addDays(mondayDate, wk * 7 + d);
+        const dow = dt.getDay();
+        const ry = boxY + d * rowH;
+
+        // Fond couleur du jour
+        ctx.fillStyle = dowBg[dow];
+        ctx.fillRect(cx, ry, cw, rowH);
+
+        // Séparateur bas
+        if (d < 6) {
+          ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, ry + rowH - 0.5);
+          ctx.lineTo(cx + cw, ry + rowH - 0.5);
+          ctx.stroke();
+        }
+
+        // Jour + date à gauche
+        const dayShort = DAYS_SHORT_MON[d].toUpperCase();
+        const dStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = (dow === 0) ? (isDark ? '#fda4af' : '#be123c') : (isDark ? '#e2e8f0' : '#0f172a');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${dayShort} ${dStr}`, cx + 10, ry + rowH / 2 + 0.5);
+
+        let curX = cx + 92;
+        const midY = ry + rowH / 2;
+
+        // 1) Fin de nuit de la veille
+        const prevData = getDayData(addDays(dt, -1));
+        if (prevData && prevData.kind === 'TOURS' && Array.isArray(prevData.tours)) {
+          prevData.tours.forEach(tPrev => {
+            if (tPrev && tPrev.overnight) {
+              const fsTxt = `... fs ${formatHourLower(tPrev.fsTime)}`;
+              ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+              ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+              ctx.fillText(fsTxt, curX, midY + 0.5);
+              curX += ctx.measureText(fsTxt).width + 6;
+              if (isRHRPlace(tPrev.fsPlace)) {
+                const rhrW = canvasDrawPill(ctx, `RHR ${(tPrev.fsPlace || '').trim().toUpperCase()}`, curX, midY - 10, {
+                  bg: '#0f766e', color: '#ffffff', h: 20, padX: 6, r: 5,
+                  font: '800 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                });
+                curX += rhrW + 6;
+              }
+            }
+          });
+        }
+
+        // 2) Contenu du jour même
+        const data = getDayData(dt);
+        if (data && data.kind === 'TOURS' && Array.isArray(data.tours)) {
+          data.tours.filter(Boolean).forEach(t => {
+            if (t.code) {
+              const codeW = canvasDrawPill(ctx, t.code, curX, midY - 11, {
+                bg: '#bfdbfe', border: '#93c5fd', color: '#0f172a', h: 22, padX: 7, r: 6,
+                font: '900 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+              });
+              curX += codeW + 6;
+            }
+            const psH = formatHourLower(t.psTime);
+            const fsH = formatHourLower(t.fsTime);
+            const horTxt = t.overnight ? `ps ${psH} ...` : `ps ${psH} - fs ${fsH}`;
+            ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.fillStyle = isDark ? '#f1f5f9' : '#0f172a';
+            ctx.fillText(horTxt, curX, midY + 0.5);
+            curX += ctx.measureText(horTxt).width + 6;
+
+            if (!t.overnight && isRHRPlace(t.fsPlace)) {
+              const rhrW = canvasDrawPill(ctx, `RHR ${(t.fsPlace || '').trim().toUpperCase()}`, curX, midY - 10, {
+                bg: '#0f766e', color: '#ffffff', h: 20, padX: 6, r: 5,
+                font: '800 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+              });
+              curX += rhrW + 6;
+            }
+          });
+        } else if (data && data.kind === 'STATUS' && data.code) {
+          const isJfc = ['JFC1', 'JFC2'].includes(data.code);
+          const isPurple = ['RP', 'CA', 'RM', 'RG', 'RF', 'AH'].includes(data.code);
+          const bg = isJfc ? '#059669' : (isPurple ? '#9333ea' : (isDark ? '#334155' : '#e2e8f0'));
+          const col = (isJfc || isPurple || isDark) ? '#ffffff' : '#1e293b';
+          canvasDrawPill(ctx, data.code, curX, midY - 11, {
+            bg, color: col, h: 22, padX: 8, r: 6,
+            font: '800 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+          });
+        } else if (curX === cx + 92) {
+          ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
+          ctx.fillText('—', curX, midY + 0.5);
+        }
+      }
+
+      ctx.restore();
+
+      // Bordure verte sarcelle autour de la semaine
+      canvasRoundRect(ctx, cx, boxY, cw, boxH, 12);
+      ctx.strokeStyle = isDark ? 'rgba(45, 212, 191, 0.65)' : 'rgba(13, 148, 136, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      y += boxH;
+    }
+
+    return canvas;
   }
 
   function refreshShareWeekPreview() {
@@ -10061,8 +10425,13 @@
   const btnShareWeekSend = document.getElementById('btnShareWeekSend');
   if (btnShareWeekSend) {
     btnShareWeekSend.addEventListener('click', () => {
-      if (!shareWeekPreview || !shareWeekPreview.value) return;
-      shareOrCopyText('Mon roulement', shareWeekPreview.value);
+      if (!currentShareWeekMonday || !shareWeekPreview || !shareWeekPreview.value) return;
+      const incNext = !!(chkShareNextWeek && chkShareNextWeek.checked);
+      const canvas = buildWeekCardCanvas(currentShareWeekMonday, incNext);
+      const dd = String(currentShareWeekMonday.getDate()).padStart(2, '0');
+      const mm = String(currentShareWeekMonday.getMonth() + 1).padStart(2, '0');
+      const fileName = incNext ? `semaines-${dd}-${mm}.png` : `semaine-${dd}-${mm}.png`;
+      shareCanvasAsImage(canvas, fileName, `Roulement semaine du ${dd}/${mm}`, shareWeekPreview.value);
     });
   }
 
@@ -10096,10 +10465,8 @@
       }
 
       const header = formatDateFR(currentNoteViewKey).toUpperCase();
-      const body = checkedIdxs.map(i => `• ${list[i]}`).join('
-');
-      shareOrCopyText(`Rendez-vous du ${formatDateShortFR(currentNoteViewKey)}`, `${header}
-${body}`);
+      const body = checkedIdxs.map(i => `• ${list[i]}`).join('\n');
+      shareOrCopyText(`Rendez-vous du ${formatDateShortFR(currentNoteViewKey)}`, `${header}\n${body}`);
     });
   }
 
