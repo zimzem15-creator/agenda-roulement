@@ -3968,12 +3968,12 @@
         </div>
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.1</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.2</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.1</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.2</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -5084,7 +5084,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.1';
+  const APP_VERSION = 'V1.2';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -7576,19 +7576,19 @@
       }
 
       const cellRhAlerts = evaluateRhAlertsForDate(dt);
-      const cellRhWarns = cellRhAlerts.filter(a => a.level === 'warn');
-      if (cellRhWarns.length) {
+      if (cellRhAlerts.length) {
+        const hasWarn = cellRhAlerts.some(a => a.level === 'warn');
         const wEl = document.createElement('button');
         wEl.type = 'button';
         wEl.className = 'mo-rh-warn';
-        wEl.textContent = '⚠️';
-        wEl.title = 'Voir les alertes RH0077';
+        wEl.textContent = hasWarn ? '⚠️' : 'ℹ️';
+        wEl.title = hasWarn ? 'Voir les alertes RH0077' : 'Voir les infos RH0077';
         wEl.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
         wEl.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           if (Date.now() - lastSwipeTime < 300) return;
-          openRhAlertsViewModal(k, cellRhWarns);
+          openRhAlertsViewModal(k, cellRhAlerts);
         });
         cell.appendChild(wEl);
       }
@@ -12836,31 +12836,58 @@
     };
   }
 
-  function computeRgOfficialInfo(year) {
+  function computeRgOfficialInfo(year, depth) {
     const rh = ensureRhState();
     const yStr = String(year);
     const acquired = Number(rh.rgOfficial[yStr] || 0);
     const cetDeducted = getCetTransferredOutForYear(year, 'RG');
     const posedDates = getStatusDatesInYear(year, ['RG']).map(x => x.key);
     const posed = posedDates.length;
-    const remaining = acquired - posed - cetDeducted;
+
+    // Report automatique des RG non consommés de N-1 encore valides au 1er janvier (ou sans date)
+    let carryFromPrev = 0;
+    const carryEntries = [];
+    if ((depth || 0) < 1) {
+      const prevYStr = String(year - 1);
+      if (Number(rh.rgOfficial[prevYStr] || 0) > 0) {
+        const prevInfo = computeRgOfficialInfo(year - 1, (depth || 0) + 1);
+        const jan1 = `${year}-01-01`;
+        prevInfo.acqEntries.forEach(ent => {
+          if (ent.status !== 'posed' && ent.status !== 'cet') {
+            if (!ent.deadlineKey || ent.deadlineKey >= jan1) {
+              carryFromPrev++;
+              carryEntries.push({
+                index: carryEntries.length + 1,
+                acqKey: ent.acqKey,
+                deadlineKey: ent.deadlineKey,
+                daysLeft: ent.deadlineKey ? daysBetweenKeys(TODAY_KEY, ent.deadlineKey) : null,
+                status: 'open',
+                consumedDate: '',
+                isCarry: true
+              });
+            }
+          }
+        });
+      }
+    }
 
     const acqDatesRaw = (rh.rgAcquiredDates && Array.isArray(rh.rgAcquiredDates[yStr]))
       ? rh.rgAcquiredDates[yStr].filter(dk => typeof dk === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dk)).sort()
       : [];
 
-    const acqEntries = [];
+    const acqEntries = [...carryEntries];
     for (let i = 0; i < acquired; i++) {
       const acqKey = acqDatesRaw[i] || '';
       const deadlineKey = acqKey ? addMonthsToDateKey(acqKey, 3) : '';
       const daysLeft = deadlineKey ? daysBetweenKeys(TODAY_KEY, deadlineKey) : null;
       acqEntries.push({
-        index: i + 1,
+        index: acqEntries.length + 1,
         acqKey,
         deadlineKey,
         daysLeft,
         status: 'open',
-        consumedDate: ''
+        consumedDate: '',
+        isCarry: false
       });
     }
 
@@ -12883,9 +12910,12 @@
       }
     });
 
+    const remaining = (acquired + carryFromPrev) - posed - cetDeducted;
+
     return {
       year,
       acquired,
+      carryFromPrev,
       cetDeducted,
       posedCount: posed,
       remaining,
@@ -12978,7 +13008,6 @@
       while (cur <= scanEndDate) {
         const data = getDayData(cur);
         if (data && data.kind === 'TOURS' && Array.isArray(data.tours) && data.tours.length) {
-          let dayTrainMins = 0;
           let dayNightMins = 0;
           let hasValidTour = false;
 
@@ -12986,7 +13015,13 @@
             if (!t) return;
             hasValidTour = true;
             scannedTours++;
-            dayTrainMins += computeTourTrainDurationMins(t);
+            // RR : +11 min par journée de service (tournée) avec >= 1h de conduite
+            const tourTrainMins = computeTourTrainDurationMins(t);
+            if (tourTrainMins >= 60) {
+              const oldRr = rr;
+              rr += 11;
+              pot += Math.max(0, rr - rrSeuil) - Math.max(0, oldRr - rrSeuil);
+            }
             const psM = timeToMinutes(t.psTime);
             const fsM = timeToMinutes(t.fsTime);
             if (psM !== null && fsM !== null) {
@@ -12997,12 +13032,6 @@
 
           if (hasValidTour) {
             scannedDays++;
-            // RR : +11 min si >= 1h de conduite
-            if (dayTrainMins >= 60) {
-              const oldRr = rr;
-              rr += 11;
-              pot += Math.max(0, rr - rrSeuil) - Math.max(0, oldRr - rrSeuil);
-            }
             // RX : +9 min par heure de nuit (00h30-04h30)
             if (dayNightMins > 0) {
               const oldRx = rx;
@@ -13343,7 +13372,8 @@
       rhCounterModalTitle.textContent = dateKey ? `RG — ${formatDateFR(dateKey)}` : `Compteur RG officiel ${year}`;
       heroBig = `Reste : ${info.remaining} RG`;
       const cetRgNote = info.cetDeducted ? ` • CET : -${info.cetDeducted}` : '';
-      heroSub = `Acquis ${year} : ${info.acquired}${cetRgNote} • Posés : ${info.posedCount} • Reste : ${info.remaining}`;
+      const carryRgNote = info.carryFromPrev ? ` + Report ${year - 1} : ${info.carryFromPrev}` : '';
+      heroSub = `Acquis ${year} : ${info.acquired}${carryRgNote}${cetRgNote} • Posés : ${info.posedCount} • Reste : ${info.remaining}`;
       const rgRowsHtml = info.acqEntries.length
         ? info.acqEntries.map(ent => {
             let badge = '';
@@ -14524,20 +14554,19 @@
     return (mRet.startAbs - mOut.endAbs) < 540; // RHR < 9h00
   }
 
-  const GPT_NON_BREAKING_STATUSES = ['CA', 'RF', 'RG', 'RM', 'AH', 'JFC1', 'JFC2', 'CET'];
+  const GPT_NON_BREAKING_STATUSES = ['CA', 'RF', 'RG', 'RM', 'AH', 'JFC1', 'JFC2', 'CET', 'D', 'd'];
 
   function isGptWorkingDay(dateObj) {
     const d = getDayData(dateObj);
     if (d && d.kind === 'TOURS' && Array.isArray(d.tours) && d.tours.some(Boolean)) return true;
-    // Art. 19 RH00677 : RF, RG, RM, CA et repos complémentaires n'interrompent pas la GPT
+    // Art. 19 RH00677 : RF, RG, RM, CA, D/d et repos complémentaires n'interrompent pas la GPT
     if (d && d.kind === 'STATUS' && (GPT_NON_BREAKING_STATUSES.includes(d.code) || isRfStatusCode(d.code))) return true;
-    // Jour vide intermédiaire à l'intérieur d'un RHR ou fin de nuit overnight
+    // Jour vide intermédiaire uniquement à l'intérieur d'un RHR (ne compte pas un simple lendemain de nuit vide)
     if (!d || d.kind === 'EMPTY') {
       const prev = getDayData(addDays(dateObj, -1));
       const next = getDayData(addDays(dateObj, 1));
       if (prev && prev.kind === 'TOURS' && Array.isArray(prev.tours)) {
         const lastPrev = prev.tours.filter(Boolean).slice(-1)[0];
-        if (lastPrev && lastPrev.overnight) return true;
         if (lastPrev && isRHRPlace(lastPrev.fsPlace) && next && next.kind === 'TOURS' && Array.isArray(next.tours) && next.tours.some(Boolean)) {
           return true;
         }
@@ -14547,25 +14576,19 @@
   }
 
   function computeGptStats(startDate, endDate) {
-    let workedDays = 0;
+    let workedDays = 0; // nombre de journées de service (tournées)
     let totalEffMins = 0;
     const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
     while (cur <= endDate) {
       const d = getDayData(cur);
       if (d && d.kind === 'TOURS' && Array.isArray(d.tours) && d.tours.some(Boolean)) {
-        let dayEff = 0;
-        let hasValid = false;
         d.tours.filter(Boolean).forEach(t => {
           const m = getTourIntervalMetrics(t, 0);
           if (m) {
-            dayEff += m.effMins;
-            hasValid = true;
+            workedDays++;
+            totalEffMins += m.effMins;
           }
         });
-        if (hasValid) {
-          workedDays++;
-          totalEffMins += dayEff;
-        }
       }
       cur.setDate(cur.getDate() + 1);
     }
@@ -14618,11 +14641,18 @@
         // a) Amplitude & Travail effectif
         if (cfg.amplitude) {
           if (m.hasNight) {
-            if (m.durMins > 480) {
+            if (m.durMins > 660) {
               alerts.push({
                 level: 'warn',
                 cat: 'amplitude',
-                text: `Amplitude nuit${codeTag} : ${formatMinsHHMM(m.durMins)} (max 8h00)`
+                text: `Amplitude nuit${codeTag} : ${formatMinsHHMM(m.durMins)} (max 11h00)`
+              });
+            }
+            if (m.effMins > 480) {
+              alerts.push({
+                level: 'warn',
+                cat: 'amplitude',
+                text: `Travail effectif nuit${codeTag} : ${formatMinsHHMM(m.effMins)} (max 8h00)`
               });
             }
           } else {
@@ -14741,9 +14771,9 @@
                     });
                   } else if (restMins < 840) {
                     alerts.push({
-                      level: 'warn',
+                      level: 'info',
                       cat: 'reposRes',
-                      text: `Repos résidence réduit : ${formatMinsHHMM(restMins)} (min 14h00 ; tolérance roulement 13h30/13h00)`
+                      text: `Repos résidence réduit (tolérance) : ${formatMinsHHMM(restMins)} (min 14h00 ; tolérance 13h30/13h00)`
                     });
                   }
                 }
@@ -14797,7 +14827,7 @@
               const avg3 = totW > 0 ? (totM / totW) : 0;
               if (avg3 > 480) {
                 alerts.push({
-                  level: 'warn',
+                  level: 'info',
                   cat: 'gpt',
                   text: `Moyenne sur 3 GPT consécutives : ${formatMinsHHMM(avg3)}/j (> 8h00 — ouvre droit à indemnité, Art. 7 § 2)`
                 });
@@ -14863,13 +14893,14 @@
         // Fin en minutes par rapport à minuit du jour rpStart - 1 :
         // beforeTourInfo.m.endAbs est relatif à rpStart (0 = 00h00 du 1er RP, -300 = 19h00 la veille)
         if (beforeTourInfo.m.endAbs > -300) {
+          const isOverTol = beforeTourInfo.m.endAbs > -240; // > 20h00
           const fsTxt = beforeTourInfo.m.endAbs > 0
             ? `${formatH(beforeTourInfo.tour.fsTime)} (empiète sur le RP)`
             : formatH(beforeTourInfo.tour.fsTime);
           alerts.push({
-            level: 'warn',
+            level: isOverTol ? 'warn' : 'info',
             cat: 'rp',
-            text: `FS avant RP : ${fsTxt} (max 19h00, tolérance 20h00)`
+            text: `FS avant RP${isOverTol ? '' : ' (tolérance)'} : ${fsTxt} (max 19h00, tolérance 20h00)`
           });
         }
       }
@@ -14909,23 +14940,25 @@
     const box = document.createElement('div');
     box.className = 'rh-alert-box';
     alerts.forEach(a => {
+      const isInfo = a.level === 'info';
       const row = document.createElement('div');
-      row.className = 'rh-alert-item';
-      row.textContent = `⚠️ ${a.text}`;
+      row.className = 'rh-alert-item' + (isInfo ? ' is-info' : '');
+      row.textContent = `${isInfo ? 'ℹ️' : '⚠️'} ${a.text}`;
       box.appendChild(row);
     });
     return box;
   }
 
-  function openRhAlertsViewModal(dateKey, warns) {
+  function openRhAlertsViewModal(dateKey, items) {
     const modal = document.getElementById('rhAlertsViewModal');
     const titleEl = document.getElementById('rhAlertsViewTitle');
     const bodyEl = document.getElementById('rhAlertsViewBody');
     if (!modal || !bodyEl) return;
-    if (titleEl) titleEl.textContent = `⚠️ Alertes RH0077 — ${formatDateFR(dateKey)}`;
+    const hasWarn = Array.isArray(items) && items.some(a => a.level === 'warn');
+    if (titleEl) titleEl.textContent = `${hasWarn ? '⚠️ Alertes' : 'ℹ️ Infos'} RH0077 — ${formatDateFR(dateKey)}`;
     bodyEl.innerHTML = '';
-    if (warns && warns.length) {
-      bodyEl.appendChild(buildRhAlertsBoxDOM(warns));
+    if (items && items.length) {
+      bodyEl.appendChild(buildRhAlertsBoxDOM(items));
     }
     modal.classList.add('open');
   }
