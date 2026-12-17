@@ -3334,6 +3334,162 @@
     border-color: #0284c7;
   }
 
+
+  /* === V1.3 : TUILES COMPACTES, APPUI LONG, TOAST ANNULER & MODALE COMPTEURS === */
+  .admin-grid-v64 {
+    gap: 6px !important;
+  }
+  .admin-tile {
+    min-height: 44px !important;
+    border-radius: 9px !important;
+  }
+  .admin-tile-main {
+    font-size: 14px !important;
+    padding: 6px 4px 3px 4px !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .admin-tile-bal {
+    font-size: 9.5px !important;
+    padding: 2px 3px !important;
+    line-height: 1.15 !important;
+    font-weight: 700 !important;
+  }
+  .admin-remove-btn {
+    min-height: 42px !important;
+    font-size: 13.5px !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .admin-tile-main.is-pressing,
+  .admin-remove-btn.is-pressing,
+  .btn-undo-last.is-pressing {
+    transform: scale(0.94);
+    filter: brightness(0.82);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.78);
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+  .btn-undo-last {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #f59e0b;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body.dark-mode .btn-undo-last {
+    background: #2c1d07;
+    border-color: #d97706;
+    color: #fde68a;
+  }
+  .toast.has-action {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px 7px 14px;
+    max-width: 92vw;
+  }
+  .toast-undo-btn {
+    border: none;
+    border-radius: 12px;
+    background: #facc15;
+    color: #111827;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toast-undo-btn:active {
+    transform: scale(0.95);
+  }
+  .rh-sum-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .rh-sum-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 9px 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rh-sum-card:active {
+    transform: scale(0.97);
+    filter: brightness(0.96);
+  }
+  .rh-sum-card.is-full {
+    grid-column: 1 / -1;
+  }
+  .rh-sum-card.is-est {
+    background: rgba(14, 165, 233, 0.11);
+    border: 1.5px dashed rgba(14, 165, 233, 0.65);
+  }
+  .rh-sum-card.is-cet {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+  }
+  .rh-sum-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .rh-sum-code {
+    font-size: 13px;
+    font-weight: 900;
+    color: #0f172a;
+  }
+  .rh-sum-val {
+    font-size: 16px;
+    font-weight: 900;
+    color: #1d4ed8;
+  }
+  .rh-sum-val.is-neg {
+    color: #dc2626;
+  }
+  .rh-sum-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+  body.dark-mode .rh-sum-card {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  body.dark-mode .rh-sum-card.is-est {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.65);
+  }
+  body.dark-mode .rh-sum-card.is-cet {
+    background: #0c4a6e;
+    border-color: #0284c7;
+  }
+  body.dark-mode .rh-sum-code {
+    color: #f8fafc;
+  }
+  body.dark-mode .rh-sum-val {
+    color: #60a5fa;
+  }
+  body.dark-mode .rh-sum-val.is-neg {
+    color: #f87171;
+  }
+  body.dark-mode .rh-sum-sub {
+    color: #94a3b8;
+  }
+
 </style>
 </head>
 <body>
@@ -3345,6 +3501,7 @@
   </div>
   <div class="topbar-actions">
     <button class="top-btn btn-install" id="btnInstallApp" style="display:none;">📲 Installer</button>
+    <button class="top-btn icon-btn" id="btnRhSummary" title="Compteurs &amp; Soldes">📊</button>
     <button class="top-btn" id="btnRh077">RH077</button>
     <button class="top-btn icon-btn" id="btnThemeToggle" title="Basculer mode sombre / clair">🌙</button>
     <button class="top-btn icon-btn" id="btnSettings" title="Paramètres : Débuter, Grilles, Tournées & Sauvegarde">⚙️</button>
@@ -3363,6 +3520,8 @@
       <button class="modal-close" data-close="adminModal">&times;</button>
     </div>
     <div class="modal-body">
+      <div class="admin-lp-hint">Appui long sur une case pour poser ou retirer</div>
+      <button type="button" class="btn-undo-last" id="btnAdminUndoLast" style="display:none;"></button>
       <div class="admin-remove-row" id="adminRemoveRow"></div>
       <div class="admin-grid-v64" id="adminStatusGrid">
         <div class="admin-tile">
@@ -3968,12 +4127,12 @@
         </div>
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.2</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.3</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.2</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.3</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -4413,6 +4572,27 @@
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-primary" data-close="rhMementoModal">Fermer</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Modale Compteurs & Soldes (accès direct depuis 📊 en haut) -->
+<div class="modal-backdrop" id="rhSummaryModal">
+  <div class="modal-sheet" style="max-width:460px; width:95%;">
+    <div class="modal-header">
+      <div class="modal-title" id="rhSummaryModalTitle">📊 Compteurs &amp; Soldes</div>
+      <button class="modal-close" data-close="rhSummaryModal">&times;</button>
+    </div>
+    <div class="modal-body" style="gap:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:12px; font-weight:700; color:#64748b;">Touche un compteur pour le détail ou alimenter le CET</span>
+        <select id="rhSumYearSelect" style="width:auto; min-width:86px; padding:5px 8px; font-weight:800; font-size:13px;"></select>
+      </div>
+      <div class="rh-sum-grid" id="rhSummaryGrid"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close="rhSummaryModal">Fermer</button>
     </div>
   </div>
 </div>
@@ -5084,7 +5264,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.2';
+  const APP_VERSION = 'V1.3';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -8518,6 +8698,7 @@
     const ddiDrawer = document.getElementById('adminDdiDrawer');
     if (ddiDrawer) ddiDrawer.classList.remove('open');
     applyFeatureFlags();
+    updateAdminUndoBar();
     renderAdminRemoveRow(key);
     if (isFeatureEnabled('rhCounters') || isFeatureEnabled('rgEst')) refreshAdminBalances(key);
     if (isFeatureEnabled('notes')) {
@@ -8555,6 +8736,7 @@
   });
 
   function applyStatusToAdminDay(dateKey, statusCode, customToast) {
+    recordLastDayAction(dateKey, `${statusCode} posé`);
     const prevDayData = getDayData(fromKey(dateKey));
     if (prevDayData && prevDayData.kind === 'TOURS' && Array.isArray(prevDayData.tours)) {
       prevDayData.tours.forEach(t => { if (t) recordDeletedRhrRef(dateKey, t); });
@@ -8563,7 +8745,7 @@
     saveState();
     refreshDateAndNext(dateKey);
     adminModal.classList.remove('open');
-    showToast(customToast || `${statusCode} posé`);
+    showToast(`${customToast || (statusCode + ' posé')} (${formatDateShortFR(dateKey).slice(0, 5)})`, { undo: true });
   }
 
   function openRfPickerModal(dateKey) {
@@ -8630,23 +8812,26 @@
   }
 
   adminModal.querySelectorAll('[data-admin]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (Date.now() < adminModalLockUntil) return;
+    bindProtectedLongPress(btn, () => {
       if (!currentAdminKey) return;
       const code = btn.dataset.admin;
       if (code === 'RF') {
         const hol = getHolidayByDateKey(currentAdminKey);
         if (hol && hol.eligibleRf) {
           const rfCode = holidayCodeToRfCode(hol.code);
-          applyStatusToAdminDay(currentAdminKey, rfCode, `${rfCode} posé (${hol.code} — ${hol.name})`);
+          applyStatusToAdminDay(currentAdminKey, rfCode, `${rfCode} posé`);
         } else {
           openRfPickerModal(currentAdminKey);
         }
         return;
       }
       applyStatusToAdminDay(currentAdminKey, code);
-    });
+    }, 'Appui long pour poser');
   });
+
+  bindProtectedLongPress(document.getElementById('btnAdminUndoLast'), () => {
+    undoLastDayAction();
+  }, 'Appui long pour annuler la dernière opération');
 
   document.getElementById('btnAdminCreateTour').addEventListener('click', () => {
     if (Date.now() < adminModalLockUntil) return;
@@ -11425,12 +11610,124 @@
   });
 
   let toastTimer = null;
-  function showToast(msg) {
+  let lastDayAction = null;
+
+  function recordLastDayAction(dateKey, label) {
+    if (!dateKey) return;
+    const hadPrev = !!(state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, dateKey));
+    const prevVal = hadPrev ? deepClone(state.overrides[dateKey]) : null;
+    lastDayAction = { dateKey, hadPrev, prevVal, label: label || 'Modification' };
+    updateAdminUndoBar();
+  }
+
+  function updateAdminUndoBar() {
+    const btn = document.getElementById('btnAdminUndoLast');
+    if (!btn) return;
+    if (lastDayAction && lastDayAction.dateKey) {
+      btn.style.display = 'block';
+      btn.textContent = `↩ Annuler : ${lastDayAction.label} (${formatDateShortFR(lastDayAction.dateKey).slice(0, 5)}) — appui long`;
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function undoLastDayAction() {
+    if (!lastDayAction || !lastDayAction.dateKey) return;
+    const act = lastDayAction;
+    lastDayAction = null;
+    if (!state.overrides) state.overrides = {};
+    if (act.hadPrev) state.overrides[act.dateKey] = deepClone(act.prevVal);
+    else delete state.overrides[act.dateKey];
+    saveState();
+    refreshDateAndNext(act.dateKey);
+    updateAdminUndoBar();
+    if (adminModal && adminModal.classList.contains('open') && currentAdminKey) {
+      renderAdminRemoveRow(currentAdminKey);
+      if (isFeatureEnabled('rhCounters') || isFeatureEnabled('rgEst')) refreshAdminBalances(currentAdminKey);
+    }
+    if (typeof refreshRhSummaryIfOpen === 'function') refreshRhSummaryIfOpen();
+    showToast(`Annulé (${formatDateShortFR(act.dateKey).slice(0, 5)})`);
+  }
+
+  function showToast(msg, opts) {
     const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
+    if (!t) return;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+    t.classList.remove('has-action');
+    t.innerHTML = '';
+    if (opts && opts.undo && lastDayAction) {
+      t.classList.add('has-action');
+      const sp = document.createElement('span');
+      sp.textContent = msg;
+      const uBtn = document.createElement('button');
+      uBtn.type = 'button';
+      uBtn.className = 'toast-undo-btn';
+      uBtn.textContent = 'Annuler';
+      uBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        t.classList.remove('show', 'has-action');
+        undoLastDayAction();
+      });
+      t.append(sp, uBtn);
+      t.classList.add('show');
+      toastTimer = setTimeout(() => t.classList.remove('show', 'has-action'), 5000);
+    } else {
+      t.textContent = msg;
+      t.classList.add('show');
+      toastTimer = setTimeout(() => t.classList.remove('show'), (opts && opts.duration) || 2000);
+    }
+  }
+
+  let lastLpHintAt = 0;
+  function bindProtectedLongPress(el, onTrigger, shortTapHint, delayMs = 400) {
+    if (!el) return;
+    let timer = null;
+    let fired = false;
+    let moved = false;
+    let startX = 0, startY = 0;
+    const clear = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      el.classList.remove('is-pressing');
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (Date.now() < adminModalLockUntil) return;
+      if (e.button === 2) return;
+      e.stopPropagation();
+      fired = false;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      el.classList.add('is-pressing');
+      timer = setTimeout(() => {
+        el.classList.remove('is-pressing');
+        timer = null;
+        if (!moved) {
+          fired = true;
+          if (navigator.vibrate) navigator.vibrate(25);
+          onTrigger();
+        }
+      }, delayMs);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+        moved = true;
+        clear();
+      }
+    });
+    el.addEventListener('pointerup', (e) => {
+      const wasPending = !!timer;
+      clear();
+      if (wasPending && !fired && !moved && Date.now() >= adminModalLockUntil) {
+        const now = Date.now();
+        if (now - lastLpHintAt > 900) {
+          lastLpHintAt = now;
+          showToast(shortTapHint || 'Appui long pour poser', { duration: 1300 });
+        }
+      }
+    });
+    el.addEventListener('pointercancel', clear);
+    el.addEventListener('pointerleave', clear);
+    el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
   }
 
   // Enregistrement PWA (Service Worker hors-ligne + bouton Installer)
@@ -12656,8 +12953,12 @@
       totalUsed = dates.length;
     }
 
+    const acquiredCodesSet = new Set(acquiredHolidays.map(h => h.code));
+    const futureHolidayCodesSet = new Set(holidays.filter(h => h.key > refK).map(h => h.code));
+
     const specificPosedByHCode = {};
     const genericPosedDates = [];
+    let futurePrePosedCount = 0;
     items.forEach(it => {
       let hCode = rfCodeToHolidayCode(it.code);
       if (!hCode && it.code === 'RF') {
@@ -12668,6 +12969,9 @@
       }
       if (hCode && !specificPosedByHCode[hCode]) {
         specificPosedByHCode[hCode] = it.key;
+        if (!acquiredCodesSet.has(hCode) && futureHolidayCodesSet.has(hCode)) {
+          futurePrePosedCount++;
+        }
       } else {
         genericPosedDates.push(it.key);
       }
@@ -12765,7 +13069,8 @@
       });
     }
 
-    const totalConsumed = totalUsed + cetDeducted;
+    const effectiveUsed = Math.max(0, totalUsed - futurePrePosedCount);
+    const totalConsumed = effectiveUsed + cetDeducted;
     const remaining = (acquired + manualPoolTotal) - totalConsumed;
 
     return {
@@ -13106,8 +13411,8 @@
       btn.title = `Retirer ${it.label}`;
       btn.innerHTML = `<span class="rem-lbl">${escapeAttr(it.label)}</span>` +
         `<svg class="rem-slash-svg" viewBox="0 0 100 56" preserveAspectRatio="none"><line x1="97" y1="53" x2="3" y2="3" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/></svg>`;
-      btn.addEventListener('click', () => {
-        if (Date.now() < adminModalLockUntil) return;
+      bindProtectedLongPress(btn, () => {
+        recordLastDayAction(key, `${it.label} retiré`);
         if (it.kind === 'STATUS') {
           state.overrides[key] = { kind: 'EMPTY' };
         } else if (it.kind === 'TOUR') {
@@ -13121,9 +13426,9 @@
         saveState();
         refreshDateAndNext(key);
         renderAdminRemoveRow(key);
-        refreshAdminBalances(key);
-        showToast(`${it.label} retiré`);
-      });
+        if (isFeatureEnabled('rhCounters') || isFeatureEnabled('rgEst')) refreshAdminBalances(key);
+        showToast(`${it.label} retiré (${formatDateShortFR(key).slice(0, 5)})`, { undo: true });
+      }, 'Appui long pour retirer');
       row.appendChild(btn);
     });
   }
@@ -13132,8 +13437,8 @@
   function setBalBtn(code, value) {
     const el = adminModal.querySelector(`[data-bal="${code}"]`);
     if (!el) return;
-    el.textContent = `Solde : ${value}`;
-    el.classList.toggle('is-neg', Number(value) < 0);
+    el.textContent = `Reste : ${value}`;
+    el.classList.toggle('is-neg', Number(String(value).split(' ')[0]) < 0);
   }
 
   function refreshAdminBalances(key) {
@@ -13173,21 +13478,12 @@
   // ----- BOUTON JFC AUTOMATIQUE (1 clic : JFC1 puis JFC2) -----
   const btnAdminJfcAuto = document.getElementById('btnAdminJfcAuto');
   if (btnAdminJfcAuto) {
-    btnAdminJfcAuto.addEventListener('click', () => {
-      if (Date.now() < adminModalLockUntil) return;
+    bindProtectedLongPress(btnAdminJfcAuto, () => {
       if (!currentAdminKey) return;
       const year = Number(currentAdminKey.slice(0, 4));
       const jfcInfo = computeJfcInfo(year);
-      const prevDayData = getDayData(fromKey(currentAdminKey));
-      if (prevDayData && prevDayData.kind === 'TOURS' && Array.isArray(prevDayData.tours)) {
-        prevDayData.tours.forEach(t => { if (t) recordDeletedRhrRef(currentAdminKey, t); });
-      }
-      state.overrides[currentAdminKey] = { kind: 'STATUS', code: jfcInfo.nextCode };
-      saveState();
-      refreshDateAndNext(currentAdminKey);
-      adminModal.classList.remove('open');
-      showToast(`${jfcInfo.nextCode} posé`);
-    });
+      applyStatusToAdminDay(currentAdminKey, jfcInfo.nextCode);
+    }, 'Appui long pour poser');
   }
 
   // ----- TIROIR D / d / i -----
@@ -13512,6 +13808,7 @@
 
       saveState();
       if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
       rhCounterModal.classList.remove('open');
       showToast('Compteur enregistré');
     });
@@ -13628,6 +13925,7 @@
       rh.rgEst.rgDays = Math.max(0, Number((document.getElementById('rgInDays') || {}).value) || 0);
       saveState();
       if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
       openRgEstModal(activeRgEstYear);
       showToast(`Repère ~RG fixé au ${formatDateShortFR(refDate)}`);
     });
@@ -13644,6 +13942,7 @@
       rh.rgEst.rgDays = 0;
       saveState();
       if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
       openRgEstModal(activeRgEstYear);
       showToast('Estimation ~RG réinitialisée au 1er janvier');
     });
@@ -13951,6 +14250,7 @@
           }
           saveState();
           if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
           openCetModal(activeCetYear);
           const destName = target === 'final' ? "Fin d'activité" : 'Courant';
           const srcSummary = (src === 'RF' && selectedSpecificRfs.length)
@@ -13977,6 +14277,7 @@
             }
             saveState();
             if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
             openCetModal(activeCetYear);
             showToast('Transfert annulé');
           }
@@ -14038,6 +14339,7 @@
         saveState();
         renderInitRfItemsList(year);
         if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
         rerenderVisibleMonths();
       });
       row.appendChild(delBtn);
@@ -14244,6 +14546,7 @@
         saveState();
         renderInitRfItemsList(year);
         if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
         rerenderVisibleMonths();
       });
     }
@@ -14266,6 +14569,7 @@
         saveState();
         renderRhInitSection();
         if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
         rerenderVisibleMonths();
         showToast(`Recalage ${lbl} supprimé`);
       });
@@ -14380,6 +14684,7 @@
         saveState();
         renderRhInitSection();
         if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        refreshRhSummaryIfOpen();
         rerenderVisibleMonths();
         showToast(`Initialisation ${year} enregistrée`);
       });
@@ -14390,19 +14695,10 @@
     const poseBtn = document.getElementById('btnAdminCetPose');
     const balBtn = document.getElementById('btnAdminCetBal');
     if (poseBtn) {
-      poseBtn.addEventListener('click', () => {
-        if (Date.now() < adminModalLockUntil) return;
+      bindProtectedLongPress(poseBtn, () => {
         if (!currentAdminKey) return;
-        const prevDayData = getDayData(fromKey(currentAdminKey));
-        if (prevDayData && prevDayData.kind === 'TOURS' && Array.isArray(prevDayData.tours)) {
-          prevDayData.tours.forEach(t => { if (t) recordDeletedRhrRef(currentAdminKey, t); });
-        }
-        state.overrides[currentAdminKey] = { kind: 'STATUS', code: 'CET' };
-        saveState();
-        refreshDateAndNext(currentAdminKey);
-        adminModal.classList.remove('open');
-        showToast('CET posé');
-      });
+        applyStatusToAdminDay(currentAdminKey, 'CET');
+      }, 'Appui long pour poser');
     }
     if (balBtn) {
       balBtn.addEventListener('click', (e) => {
@@ -15522,10 +15818,173 @@
   // =========================================================================
   // 21. MODULES OPTIONNELS (ESSENTIEL / COMPLET) & VERSION
   // =========================================================================
+
+  // =========================================================================
+  // V1.3 — MODALE COMPTEURS & SOLDES (TUILE 📊 DANS LA BARRE DU HAUT)
+  // =========================================================================
+  const rhSummaryModal = document.getElementById('rhSummaryModal');
+  const rhSumYearSelect = document.getElementById('rhSumYearSelect');
+  const rhSummaryGrid = document.getElementById('rhSummaryGrid');
+  let activeRhSummaryYear = Number(TODAY_KEY.slice(0, 4));
+
+  function populateRhSumYearSelect(selectedYear) {
+    if (!rhSumYearSelect) return;
+    const curY = Number(TODAY_KEY.slice(0, 4));
+    rhSumYearSelect.innerHTML = '';
+    for (let y = curY - 1; y <= curY + 2; y++) {
+      const o = document.createElement('option');
+      o.value = String(y);
+      o.textContent = String(y);
+      if (y === selectedYear) o.selected = true;
+      rhSumYearSelect.appendChild(o);
+    }
+  }
+
+  function renderRhSummaryModal(year) {
+    if (!rhSummaryGrid) return;
+    activeRhSummaryYear = year || Number(TODAY_KEY.slice(0, 4));
+    const y = activeRhSummaryYear;
+    const f = getFeatures();
+    rhSummaryGrid.innerHTML = '';
+
+    const addCard = ({ code, val, sub, cls, onClick, isNeg }) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rh-sum-card' + (cls ? (' ' + cls) : '');
+      btn.innerHTML = `
+        <div class="rh-sum-head">
+          <span class="rh-sum-code">${code}</span>
+          <span class="rh-sum-val${isNeg ? ' is-neg' : ''}">${val}</span>
+        </div>
+        <div class="rh-sum-sub">${sub}</div>
+      `;
+      if (onClick) btn.addEventListener('click', onClick);
+      rhSummaryGrid.appendChild(btn);
+    };
+
+    if (f.rhCounters) {
+      const ca = computeCarryCounterInfo('CA', y);
+      const rp = computeRpInfo(y);
+      const rg = computeRgOfficialInfo(y);
+      const rf = computeRfInfo(y);
+      const rm = computeCarryCounterInfo('RM', y);
+      const ah = computeAhInfo(y);
+      const jfc = computeJfcInfo(y);
+      const cet = computeCetInfo(y);
+
+      addCard({
+        code: 'CA',
+        val: `${ca.remaining} j`,
+        sub: `Posés : ${ca.posedCount}${ca.carryFromPrev ? ` • Rep. ${ca.carryFromPrev}` : ''}`,
+        isNeg: ca.remaining < 0,
+        onClick: () => openRhCounterAdjustModal('CA', y, null)
+      });
+
+      addCard({
+        code: 'RP',
+        val: `${rp.remaining} j`,
+        sub: `${rp.sundaysTotal}/22 dim. • Posés : ${rp.totalUsed}`,
+        isNeg: rp.remaining < 0,
+        onClick: () => openRhCounterAdjustModal('RP', y, null)
+      });
+
+      addCard({
+        code: 'RG',
+        val: `${rg.remaining} j` + (rg.soonExpiringCount > 0 ? ` ⏳` : ''),
+        sub: `Acquis : ${rg.acquired}${rg.carryFromPrev ? ` + ${rg.carryFromPrev}` : ''} • Posés : ${rg.posedCount}`,
+        isNeg: rg.remaining < 0,
+        onClick: () => openRhCounterAdjustModal('RG', y, null)
+      });
+
+      if (f.rgEst) {
+        const est = computeRgEstimate(y);
+        addCard({
+          code: '~RG (Estim.)',
+          val: est.triggeredDays > 0 ? `~${est.triggeredDays} j` : formatMinsHHMM(est.pot),
+          sub: `Pot ${formatMinsHHMM(est.pot)} • RR / RX / RA →`,
+          cls: 'is-est',
+          onClick: () => openRgEstModal(y)
+        });
+      }
+
+      addCard({
+        code: 'RF',
+        val: `${rf.remaining} j` + (rf.soonExpiringCount > 0 ? ` ⏳` : ''),
+        sub: `Acquis : ${rf.acquired} • Posés : ${rf.posedCount}`,
+        isNeg: rf.remaining < 0,
+        onClick: () => openRhCounterAdjustModal('RF', y, null)
+      });
+
+      addCard({
+        code: 'RM',
+        val: `${rm.remaining} j`,
+        sub: `Posés : ${rm.posedCount}${rm.carryFromPrev ? ` • Rep. ${rm.carryFromPrev}` : ''}`,
+        isNeg: rm.remaining < 0,
+        onClick: () => openRhCounterAdjustModal('RM', y, null)
+      });
+
+      addCard({
+        code: 'AH',
+        val: `${ah.remaining} j`,
+        sub: ah.calDate ? `Posé le ${formatDateShortFR(ah.calDate).slice(0, 5)}` : (ah.takenManual ? 'Déjà pris' : '1 j au 1er sept.'),
+        onClick: () => openRhCounterAdjustModal('AH', y, null)
+      });
+
+      addCard({
+        code: 'JFC',
+        val: `${jfc.remaining} j`,
+        sub: `JFC1 : ${jfc.hasJfc1 ? '✓' : 'à poser'} • JFC2 : ${jfc.hasJfc2 ? '✓' : 'à poser'}`,
+        onClick: () => openRhCounterAdjustModal('JFC', y, null)
+      });
+
+      const finTot = cet.finalSavedTotal + cet.finalBonusTotal;
+      addCard({
+        code: 'CET — Alimenter & Soldes',
+        val: `${cet.currentBalance} j / ${finTot} j`,
+        sub: `Courant : ${cet.currentBalance}/20 j • Fin d'activité : ${finTot}/250 j • Toucher pour alimenter →`,
+        cls: 'is-full is-cet',
+        isNeg: cet.currentBalance < 0,
+        onClick: () => openCetModal(y)
+      });
+    } else if (f.rgEst) {
+      const est = computeRgEstimate(y);
+      addCard({
+        code: '~RG (Estimation)',
+        val: est.triggeredDays > 0 ? `~${est.triggeredDays} j` : formatMinsHHMM(est.pot),
+        sub: `Pot ${formatMinsHHMM(est.pot)} • Toucher pour voir RR / RX / RA →`,
+        cls: 'is-full is-est',
+        onClick: () => openRgEstModal(y)
+      });
+    }
+  }
+
+  function refreshRhSummaryIfOpen() {
+    if (rhSummaryModal && rhSummaryModal.classList.contains('open')) {
+      renderRhSummaryModal(activeRhSummaryYear);
+    }
+  }
+
+  const btnRhSummaryEl = document.getElementById('btnRhSummary');
+  if (btnRhSummaryEl && rhSummaryModal) {
+    btnRhSummaryEl.addEventListener('click', () => {
+      const visYear = Number((topYearEl && topYearEl.textContent) || TODAY_KEY.slice(0, 4)) || Number(TODAY_KEY.slice(0, 4));
+      populateRhSumYearSelect(visYear);
+      renderRhSummaryModal(visYear);
+      rhSummaryModal.classList.add('open');
+    });
+  }
+  if (rhSumYearSelect) {
+    rhSumYearSelect.addEventListener('change', () => {
+      renderRhSummaryModal(Number(rhSumYearSelect.value) || Number(TODAY_KEY.slice(0, 4)));
+    });
+  }
+
   function applyFeatureFlags() {
     const f = getFeatures();
 
-    // 1. Tuile RH077 en haut
+    // 1. Tuiles 📊 & RH077 en haut
+    const btnRhSumTop = document.getElementById('btnRhSummary');
+    if (btnRhSumTop) btnRhSumTop.style.display = (f.rhCounters || f.rgEst) ? '' : 'none';
     const btnRh077Top = document.getElementById('btnRh077');
     if (btnRh077Top) btnRh077Top.style.display = f.rh077 ? '' : 'none';
 
