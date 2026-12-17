@@ -4137,12 +4137,12 @@
         </div>
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.4</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.5</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.4</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.5</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -5274,7 +5274,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.4';
+  const APP_VERSION = 'V1.5';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5389,19 +5389,19 @@
       rpAnchors: rawRh.rpAnchors && typeof rawRh.rpAnchors === 'object' ? rawRh.rpAnchors : {},
       rmAnchors: rawRh.rmAnchors && typeof rawRh.rmAnchors === 'object' ? rawRh.rmAnchors : {},
       caAnchors: rawRh.caAnchors && typeof rawRh.caAnchors === 'object' ? rawRh.caAnchors : {},
-      rfAnchors: rawRh.rfAnchors && typeof rawRh.rfAnchors === 'object' ? rawRh.rfAnchors : {},
+      rfAnchors: {},
       rmInitRem: rawRh.rmInitRem && typeof rawRh.rmInitRem === 'object' ? rawRh.rmInitRem : {},
       caInitRem: rawRh.caInitRem && typeof rawRh.caInitRem === 'object' ? rawRh.caInitRem : {},
       rmCarry: rawRh.rmCarry && typeof rawRh.rmCarry === 'object' ? rawRh.rmCarry : {},
       caCarry: rawRh.caCarry && typeof rawRh.caCarry === 'object' ? rawRh.caCarry : {},
-      rfAdjust: rawRh.rfAdjust && typeof rawRh.rfAdjust === 'object' ? rawRh.rfAdjust : {},
+      rfAdjust: {},
       rgOfficial: rawRh.rgOfficial && typeof rawRh.rgOfficial === 'object' ? rawRh.rgOfficial : {},
       rgAcquiredDates: rawRh.rgAcquiredDates && typeof rawRh.rgAcquiredDates === 'object' ? rawRh.rgAcquiredDates : {},
       ahTaken: rawRh.ahTaken && typeof rawRh.ahTaken === 'object' ? rawRh.ahTaken : {},
       jfc1Taken: rawRh.jfc1Taken && typeof rawRh.jfc1Taken === 'object' ? rawRh.jfc1Taken : {},
       jfc2Taken: rawRh.jfc2Taken && typeof rawRh.jfc2Taken === 'object' ? rawRh.jfc2Taken : {},
-      ahAdjust: rawRh.ahAdjust && typeof rawRh.ahAdjust === 'object' ? rawRh.ahAdjust : {},
-      jfcAdjust: rawRh.jfcAdjust && typeof rawRh.jfcAdjust === 'object' ? rawRh.jfcAdjust : {},
+      ahAdjust: {},
+      jfcAdjust: {},
       caExtra: rawRh.caExtra && typeof rawRh.caExtra === 'object' ? rawRh.caExtra : {},
       cet: Object.assign({
         currentBase: 0,
@@ -12967,35 +12967,18 @@
     const acquiredHolidays = [...initCodedHolidays, ...autoAcquiredHolidays];
     const acquired = acquiredHolidays.length;
     const totalAnnual = holidays.length;
-    const legacyAdjust = Number((rh.rfAdjust && rh.rfAdjust[yStr]) || 0);
-    const manualPoolTotal = Math.max(0, initNoCodeCount + Math.max(0, legacyAdjust));
+    const manualPoolTotal = Math.max(0, initNoCodeCount);
     const cet = ensureCetState();
     const yearRfCetTransfers = cet.transfers.filter(tr => tr && tr.year === yStr && tr.source === 'RF');
     const cetDeducted = yearRfCetTransfers.reduce((acc, tr) => acc + (Number(tr.days) || 0), 0);
 
     const items = getStatusDatesInYear(year, ['RF']);
     const dates = items.map(x => x.key);
-    const anc = rh.rfAnchors[yStr];
+    const anc = null;
 
     const numByDate = {};
-    let totalUsed = dates.length;
-    if (anc && anc.dateKey && Number.isFinite(Number(anc.num))) {
-      const ancNum = Number(anc.num);
-      const ancIdx = dates.indexOf(anc.dateKey);
-      if (ancIdx >= 0) {
-        dates.forEach((dk, i) => { numByDate[dk] = ancNum + (i - ancIdx); });
-        totalUsed = Math.max(ancNum, ancNum + (dates.length - 1 - ancIdx));
-      } else {
-        const beforeList = dates.filter(dk => dk < anc.dateKey);
-        const afterList = dates.filter(dk => dk >= anc.dateKey);
-        beforeList.forEach((dk, i) => { numByDate[dk] = ancNum - (beforeList.length - i); });
-        afterList.forEach((dk, i) => { numByDate[dk] = ancNum + 1 + i; });
-        totalUsed = ancNum + afterList.length;
-      }
-    } else {
-      dates.forEach((dk, i) => { numByDate[dk] = i + 1; });
-      totalUsed = dates.length;
-    }
+    dates.forEach((dk, i) => { numByDate[dk] = i + 1; });
+    const totalUsed = dates.length;
 
     const acquiredCodesSet = new Set(acquiredHolidays.map(h => h.code));
     const futureHolidayCodesSet = new Set(holidays.filter(h => h.key > refK).map(h => h.code));
@@ -13142,9 +13125,8 @@
     const refK = refDateKey || getRefDateKeyForYear(year);
     const posedDates = getStatusDatesInYear(year, ['AH']).map(x => x.key);
     const takenManual = !!(rh.ahTaken && rh.ahTaken[yStr]);
-    const legacyAdj = Number((rh.ahAdjust && rh.ahAdjust[yStr]) || 0);
     const hasCal = posedDates.length > 0;
-    const taken = takenManual || hasCal || legacyAdj < 0;
+    const taken = takenManual || hasCal;
     const eligibleNow = refK >= `${year}-09-01`;
     const acquired = (!takenManual && eligibleNow) ? 1 : 0;
     const remaining = taken ? 0 : (eligibleNow ? 1 : 0);
@@ -14683,20 +14665,22 @@
         const rmRemRaw = ((document.getElementById('initRmRem') || {}).value || '').trim();
         if (rmRemRaw !== '') {
           rh.rmInitRem[yStr] = Math.max(0, Math.round(Number(rmRemRaw) || 0));
-          delete rh.rmCarry[yStr];
-          delete rh.rmAnchors[yStr];
         } else {
           delete rh.rmInitRem[yStr];
         }
+        delete rh.rmCarry[yStr];
+        delete rh.rmAnchors[yStr];
 
         const caRemRaw = ((document.getElementById('initCaRem') || {}).value || '').trim();
         if (caRemRaw !== '') {
           rh.caInitRem[yStr] = Math.max(0, Math.round(Number(caRemRaw) || 0));
-          delete rh.caCarry[yStr];
-          delete rh.caAnchors[yStr];
         } else {
           delete rh.caInitRem[yStr];
         }
+        delete rh.caCarry[yStr];
+        delete rh.caAnchors[yStr];
+        delete rh.rfAdjust[yStr];
+        delete rh.rfAnchors[yStr];
 
         if (!rh.ahTaken || typeof rh.ahTaken !== 'object') rh.ahTaken = {};
         if (!rh.jfc1Taken || typeof rh.jfc1Taken !== 'object') rh.jfc1Taken = {};
