@@ -3298,6 +3298,42 @@
     margin-bottom: 8px;
   }
 
+
+  /* === V1.0 (suite) : PASTILLES NUMÉROTÉES VUE MOIS & INIT COMPTEURS === */
+  .mo-status-pill {
+    white-space: nowrap;
+    letter-spacing: -0.2px;
+    line-height: 1.1;
+    max-width: 96%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .init-cal-hint {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-left: 6px;
+  }
+  body.dark-mode .init-cal-hint {
+    color: #7dd3fc;
+  }
+
+
+  .init-live-preview {
+    font-size: 12px;
+    color: #0369a1;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 7px;
+    padding: 5px 8px;
+    line-height: 1.35;
+  }
+  body.dark-mode .init-live-preview {
+    color: #bae6fd;
+    background: #0c4a6e;
+    border-color: #0284c7;
+  }
+
 </style>
 </head>
 <body>
@@ -3679,141 +3715,122 @@
         <button type="button" class="btn btn-primary" id="btnAddAnchor">+ Ajouter un point d'ancrage</button>
 
         <div id="rhInitSectionWrapper" style="display:flex; flex-direction:column; gap:10px;">
-        <hr style="border:none; border-top:1px solid #cbd5e1; width:100%; margin:4px 0;">
+        <details class="memento-details" id="rhInitDetails" style="margin-top:4px;">
+          <summary class="memento-summary">🛠️ Initialiser mes compteurs</summary>
+          <div class="memento-body" style="padding-top:8px; display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:12px; color:#64748b; line-height:1.35;">
+              Renseigne ici ce qu'il te <strong>reste effectivement au jour J</strong> lors de la mise en place de l'agenda (tu n'auras plus besoin d'y toucher ensuite).
+            </div>
 
-        <div class="init-section-title">
-          <span>🛠️ Initialisation des compteurs (départ en cours d'année)</span>
-          <select id="initRhYear" style="width:auto; padding:4px 8px; font-size:12.5px; font-weight:800;"></select>
-        </div>
-        <div class="info-box">
-          Règle ici tes soldes et numéros de départ lors de l'installation en cours d'année (tu n'auras plus besoin d'y toucher ensuite).
-        </div>
+            <div class="rh-section-card">
+              <div class="grid-2">
+                <div class="field-group">
+                  <label class="field-label">Année concernée</label>
+                  <select id="initRhYear" style="font-weight:800;"></select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Démarrage compteurs</label>
+                  <input type="date" id="initRhStartDate">
+                </div>
+              </div>
+              <div style="font-size:11px; color:#64748b;">
+                Les jours fériés antérieurs à cette date de démarrage sont ignorés.
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="initChkAlsace">
+                Régime Alsace-Moselle (+ FA Vendredi saint &amp; FB Saint-Étienne)
+              </label>
+            </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">Régime jours fériés</div>
-          <label class="checkbox-row">
-            <input type="checkbox" id="initChkAlsace">
-            Régime Alsace-Moselle (+ FA Vendredi saint &amp; FB Saint-Étienne)
-          </label>
-        </div>
+            <div class="rh-section-card">
+              <div class="field-label">RF — Jours fériés restants à créditer</div>
+              <div style="font-size:11.5px; color:#64748b;">
+                Ajoute uniquement les RF qu'il te reste à prendre : avec un code précis (date limite connue) ou <strong>RF sans code</strong> (sans date limite).
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="initRfAddSelect" style="flex:1; min-width:0;"></select>
+                <button type="button" class="btn btn-primary btn-sm" id="btnInitRfAdd" style="white-space:nowrap;">+ Ajouter</button>
+              </div>
+              <div id="initRfItemsList" style="display:flex; flex-direction:column; gap:5px;"></div>
+            </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">RP — Recalage numérotation</div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Date d'un RP</label>
-              <input type="date" id="initRpDate">
+            <div class="rh-section-card">
+              <div class="field-label">RP — Repère de numérotation</div>
+              <div style="font-size:11.5px; color:#64748b;">
+                Indique le numéro d'un RP : les RP passés et futurs se numérotent automatiquement.
+              </div>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label class="field-label">Date d'un RP</label>
+                  <input type="date" id="initRpDate">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Son numéro (ex: 112)</label>
+                  <input type="number" id="initRpNum" min="1" max="150" placeholder="Ex: 112">
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="initRpClear" style="display:none; align-self:flex-start;">Supprimer recalage RP</button>
             </div>
-            <div class="field-group">
-              <label class="field-label">Son numéro (ex: 98)</label>
-              <input type="number" id="initRpNum" min="1" max="150" placeholder="Ex: 98">
-            </div>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="initRpClear" style="display:none; align-self:flex-start;">Supprimer recalage RP</button>
-        </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">RM — Report &amp; recalage</div>
-          <div class="field-group">
-            <label class="field-label" id="initRmCarryLbl">Report N-1</label>
-            <input type="number" id="initRmCarry" min="0" max="60" placeholder="Auto">
-          </div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Date d'un RM</label>
-              <input type="date" id="initRmDate">
+            <div class="rh-section-card">
+              <div class="field-label">RM — Repos mensuels (10 j/an)</div>
+              <div class="field-group">
+                <label class="field-label" id="initRmRemLbl">Combien il t'en reste aujourd'hui ? (vide = auto)</label>
+                <input type="number" id="initRmRem" min="0" max="60" placeholder="Auto">
+              </div>
+              <div class="init-live-preview" id="initRmPreview"></div>
             </div>
-            <div class="field-group">
-              <label class="field-label">Son numéro</label>
-              <input type="number" id="initRmNum" min="1" max="60" placeholder="Ex: 1">
-            </div>
-          </div>
-          <label class="checkbox-row">
-            <input type="checkbox" id="initRmIsCarry">
-            Ce RM fait partie du report N-1
-          </label>
-          <button type="button" class="btn btn-secondary btn-sm" id="initRmClear" style="display:none; align-self:flex-start;">Supprimer recalage RM</button>
-        </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">CA — Report &amp; recalage</div>
-          <div class="field-group">
-            <label class="field-label" id="initCaCarryLbl">Report N-1</label>
-            <input type="number" id="initCaCarry" min="0" max="60" placeholder="Auto">
-          </div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Date d'un CA</label>
-              <input type="date" id="initCaDate">
+            <div class="rh-section-card">
+              <div class="field-label" id="initCaTitleLbl">CA — Congés annuels (28 j/an)</div>
+              <div class="field-group">
+                <label class="field-label" id="initCaRemLbl">Combien il t'en reste aujourd'hui ? (vide = auto)</label>
+                <input type="number" id="initCaRem" min="0" max="80" placeholder="Auto">
+              </div>
+              <div class="init-live-preview" id="initCaPreview"></div>
             </div>
-            <div class="field-group">
-              <label class="field-label">Son numéro</label>
-              <input type="number" id="initCaNum" min="1" max="60" placeholder="Ex: 1">
-            </div>
-          </div>
-          <label class="checkbox-row">
-            <input type="checkbox" id="initCaIsCarry">
-            Ce CA fait partie du report N-1
-          </label>
-          <button type="button" class="btn btn-secondary btn-sm" id="initCaClear" style="display:none; align-self:flex-start;">Supprimer recalage CA</button>
-        </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">RF — Reliquat de départ (sans code) &amp; recalage</div>
-          <div class="field-group">
-            <label class="field-label">Solde / Ajustement manuel RF (restent sans code)</label>
-            <input type="number" id="initRfAdjust" value="0">
-          </div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Date d'un RF</label>
-              <input type="date" id="initRfDate">
+            <div class="rh-section-card">
+              <div class="field-label">AH &amp; JFC — Jours déjà pris avant l'appli</div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="initAhTaken">
+                <span>AH déjà pris cette année <span class="init-cal-hint" id="initAhCalHint"></span></span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="initJfc1Taken">
+                <span>JFC1 déjà passé <span class="init-cal-hint" id="initJfc1CalHint"></span></span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="initJfc2Taken">
+                <span>JFC2 déjà passé <span class="init-cal-hint" id="initJfc2CalHint"></span></span>
+              </label>
             </div>
-            <div class="field-group">
-              <label class="field-label">Son numéro</label>
-              <input type="number" id="initRfNum" min="1" max="30" placeholder="Ex: 1">
-            </div>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="initRfClear" style="display:none; align-self:flex-start;">Supprimer recalage RF</button>
-        </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">AH &amp; JFC — Ajustements de départ</div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Ajustement AH</label>
-              <input type="number" id="initAhAdjust" value="0">
+            <div class="rh-section-card">
+              <div class="field-label">CET — Soldes de départ avant l'application</div>
+              <div class="grid-2">
+                <div class="field-group">
+                  <label class="field-label">Solde Courant (max 20 j)</label>
+                  <input type="number" id="initCetCur" min="0" max="20" value="0">
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Fin d'activité (max 250 j)</label>
+                  <input type="number" id="initCetFin" min="0" max="250" value="0">
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="initCetChkBonus">
+                <span id="initCetChkBonusLbl">Abondement déjà reçu avant l'appli</span>
+              </label>
+              <div class="field-group" id="initCetSavedDaysGroup" style="display:none;">
+                <label class="field-label" id="initCetSavedDaysLbl">Jours déjà épargnés avant l'appli (1 à 10, hors abond.)</label>
+                <input type="number" id="initCetSavedDays" min="1" max="10" value="1">
+              </div>
             </div>
-            <div class="field-group">
-              <label class="field-label">Ajustement JFC</label>
-              <input type="number" id="initJfcAdjust" value="0">
-            </div>
-          </div>
-        </div>
 
-        <div class="rh-section-card">
-          <div class="field-label">CET — Soldes de départ avant l'application</div>
-          <div class="grid-2">
-            <div class="field-group">
-              <label class="field-label">Solde Courant (max 20 j)</label>
-              <input type="number" id="initCetCur" min="0" max="20" value="0">
-            </div>
-            <div class="field-group">
-              <label class="field-label">Fin d'activité (max 250 j)</label>
-              <input type="number" id="initCetFin" min="0" max="250" value="0">
-            </div>
+            <button type="button" class="btn btn-primary" id="btnSaveRhInit">Enregistrer l'initialisation</button>
           </div>
-          <label class="checkbox-row">
-            <input type="checkbox" id="initCetChkBonus">
-            <span id="initCetChkBonusLbl">Abondement déjà reçu avant l'appli</span>
-          </label>
-          <div class="field-group" id="initCetSavedDaysGroup" style="display:none;">
-            <label class="field-label" id="initCetSavedDaysLbl">Jours déjà épargnés avant l'appli (1 à 10, hors abond.)</label>
-            <input type="number" id="initCetSavedDays" min="1" max="10" value="1">
-          </div>
-        </div>
-
-        <button type="button" class="btn btn-primary" id="btnSaveRhInit">Enregistrer l'initialisation</button>
+        </details>
         </div>
       </div>
 
@@ -3951,12 +3968,12 @@
         </div>
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.0</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.1</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.0</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.1</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -5067,7 +5084,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.0';
+  const APP_VERSION = 'V1.1';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5121,15 +5138,22 @@
   function makeDefaultRhState() {
     return {
       alsaceMoselle: false,
+      startDate: '',
+      initRfItems: {},
       rpAnchors: {},
       rmAnchors: {},
       caAnchors: {},
       rfAnchors: {},
+      rmInitRem: {},
+      caInitRem: {},
       rmCarry: {},
       caCarry: {},
       rfAdjust: {},
       rgOfficial: {},
       rgAcquiredDates: {},
+      ahTaken: {},
+      jfc1Taken: {},
+      jfc2Taken: {},
       ahAdjust: {},
       jfcAdjust: {},
       caExtra: {},
@@ -5170,15 +5194,22 @@
     if (!rawRh || typeof rawRh !== 'object') return def;
     return {
       alsaceMoselle: !!rawRh.alsaceMoselle,
+      startDate: typeof rawRh.startDate === 'string' ? rawRh.startDate : '',
+      initRfItems: rawRh.initRfItems && typeof rawRh.initRfItems === 'object' ? rawRh.initRfItems : {},
       rpAnchors: rawRh.rpAnchors && typeof rawRh.rpAnchors === 'object' ? rawRh.rpAnchors : {},
       rmAnchors: rawRh.rmAnchors && typeof rawRh.rmAnchors === 'object' ? rawRh.rmAnchors : {},
       caAnchors: rawRh.caAnchors && typeof rawRh.caAnchors === 'object' ? rawRh.caAnchors : {},
       rfAnchors: rawRh.rfAnchors && typeof rawRh.rfAnchors === 'object' ? rawRh.rfAnchors : {},
+      rmInitRem: rawRh.rmInitRem && typeof rawRh.rmInitRem === 'object' ? rawRh.rmInitRem : {},
+      caInitRem: rawRh.caInitRem && typeof rawRh.caInitRem === 'object' ? rawRh.caInitRem : {},
       rmCarry: rawRh.rmCarry && typeof rawRh.rmCarry === 'object' ? rawRh.rmCarry : {},
       caCarry: rawRh.caCarry && typeof rawRh.caCarry === 'object' ? rawRh.caCarry : {},
       rfAdjust: rawRh.rfAdjust && typeof rawRh.rfAdjust === 'object' ? rawRh.rfAdjust : {},
       rgOfficial: rawRh.rgOfficial && typeof rawRh.rgOfficial === 'object' ? rawRh.rgOfficial : {},
       rgAcquiredDates: rawRh.rgAcquiredDates && typeof rawRh.rgAcquiredDates === 'object' ? rawRh.rgAcquiredDates : {},
+      ahTaken: rawRh.ahTaken && typeof rawRh.ahTaken === 'object' ? rawRh.ahTaken : {},
+      jfc1Taken: rawRh.jfc1Taken && typeof rawRh.jfc1Taken === 'object' ? rawRh.jfc1Taken : {},
+      jfc2Taken: rawRh.jfc2Taken && typeof rawRh.jfc2Taken === 'object' ? rawRh.jfc2Taken : {},
       ahAdjust: rawRh.ahAdjust && typeof rawRh.ahAdjust === 'object' ? rawRh.ahAdjust : {},
       jfcAdjust: rawRh.jfcAdjust && typeof rawRh.jfcAdjust === 'object' ? rawRh.jfcAdjust : {},
       caExtra: rawRh.caExtra && typeof rawRh.caExtra === 'object' ? rawRh.caExtra : {},
@@ -7303,6 +7334,7 @@
       shiftsByCell[s.cellIdx].push(s);
     });
 
+    const moYearCountersCache = {};
     for (let c = 0; c < totalCells; c++) {
       const dt = addDays(gridStartDate, c);
       const k = toKey(dt);
@@ -7416,7 +7448,32 @@
         const isPurple = ['RP', 'CA', 'RM', 'RG', 'AH'].includes(data.code) || isRfStatusCode(data.code);
         const isTrackedRh = isFeatureEnabled('rhCounters') && (isJfc || isPurple || isCet);
         sp.className = 'mo-status-pill ' + (isJfc ? 'pill-jfc' : (isCet ? 'pill-cet' : (isPurple ? 'pill-purple' : 'pill-dispo'))) + (isTrackedRh ? ' is-clickable' : '');
-        sp.textContent = data.code;
+
+        let effectiveStatusCode = data.code;
+        let displayStatusText = data.code;
+        if (data.code === 'RF' && holForBg && holForBg.eligibleRf) {
+          effectiveStatusCode = holidayCodeToRfCode(holForBg.code);
+          displayStatusText = effectiveStatusCode;
+        }
+        if (isFeatureEnabled('rhCounters')) {
+          const cellYr = dt.getFullYear();
+          if (!moYearCountersCache[cellYr]) {
+            moYearCountersCache[cellYr] = {
+              rp: computeRpInfo(cellYr),
+              rm: computeCarryCounterInfo('RM', cellYr),
+              ca: computeCarryCounterInfo('CA', cellYr)
+            };
+          }
+          const yc = moYearCountersCache[cellYr];
+          if (data.code === 'RP' && yc.rp && yc.rp.numByDate[k] !== undefined) {
+            displayStatusText = `RP ${yc.rp.numByDate[k]}`;
+          } else if (data.code === 'RM' && yc.rm && yc.rm.detailByDate[k]) {
+            displayStatusText = yc.rm.detailByDate[k].pillLabel;
+          } else if (data.code === 'CA' && yc.ca && yc.ca.detailByDate[k]) {
+            displayStatusText = yc.ca.detailByDate[k].pillLabel;
+          }
+        }
+        sp.textContent = displayStatusText;
         if (isTrackedRh) {
           let spLongFired = false;
           let spTimer = null;
@@ -7452,7 +7509,7 @@
             ev.preventDefault();
             ev.stopPropagation();
             if (spLongFired || (Date.now() - lastSwipeTime < 300)) return;
-            openRhStatusInfoModal(data.code, k);
+            openRhStatusInfoModal(effectiveStatusCode, k);
           });
         }
         stWrap.appendChild(sp);
@@ -12370,66 +12427,109 @@
     const baseOnlyQuota = type === 'RM' ? 10 : 28;
     const extraDays = type === 'CA' ? (Number((rh.caExtra && rh.caExtra[yStr]) || 0) || 0) : 0;
     const baseQuota = baseOnlyQuota + extraDays;
+    const initRemMap = type === 'RM' ? rh.rmInitRem : rh.caInitRem;
     const carryMap = type === 'RM' ? rh.rmCarry : rh.caCarry;
     const anchorMap = type === 'RM' ? rh.rmAnchors : rh.caAnchors;
-
-    let carryFromPrev = 0;
-    let carryIsManual = false;
-    if (carryMap && carryMap[yStr] !== undefined && carryMap[yStr] !== null && carryMap[yStr] !== '') {
-      carryFromPrev = Math.max(0, Number(carryMap[yStr]) || 0);
-      carryIsManual = true;
-    } else if ((depth || 0) < 2 && hasAnyActivityInYear(year - 1)) {
-      const prev = computeCarryCounterInfo(type, year - 1, (depth || 0) + 1);
-      carryFromPrev = Math.max(0, prev.remaining);
-    }
+    const startDate = (rh.startDate || '').trim();
 
     const items = getStatusDatesInYear(year, [type]);
     const dates = items.map(x => x.key);
-    const anc = anchorMap[yStr];
-
     const detailByDate = {};
-    const seqToDetail = (seq) => {
-      if (seq < carryFromPrev) {
-        const carryStartNum = baseQuota - carryFromPrev + 1;
+
+    const hasInitRem = !!(initRemMap && initRemMap[yStr] !== undefined && initRemMap[yStr] !== null && initRemMap[yStr] !== '');
+
+    let carryFromPrev = 0;
+    let carryIsManual = false;
+    let totalUsed = dates.length;
+    let initRemVal = null;
+
+    const makeSeqToDetail = (carryCount) => (seq) => {
+      if (seq < carryCount) {
+        const signedNum = -(carryCount - seq);
         return {
-          num: carryStartNum + seq,
+          num: signedNum,
+          signedNum,
+          pillLabel: `${type}${signedNum}`,
           quota: baseQuota,
           isCarry: true,
           displayYear: year - 1
         };
       }
+      const signedNum = (seq - carryCount) + 1;
       return {
-        num: (seq - carryFromPrev) + 1,
+        num: signedNum,
+        signedNum,
+        pillLabel: `${type}${signedNum}`,
         quota: baseQuota,
         isCarry: false,
         displayYear: null
       };
     };
 
-    let totalUsed = dates.length;
-    if (anc && anc.dateKey && Number.isFinite(Number(anc.num))) {
-      const ancNum = Number(anc.num);
-      const ancSeq = anc.isCarry
-        ? (ancNum - (baseQuota - carryFromPrev + 1))
-        : (carryFromPrev + ancNum - 1);
-      let ancIdx = dates.indexOf(anc.dateKey);
-      if (ancIdx >= 0) {
-        dates.forEach((dk, i) => {
-          detailByDate[dk] = seqToDetail(ancSeq + (i - ancIdx));
-        });
-        totalUsed = Math.max(ancSeq + 1, ancSeq + 1 + (dates.length - 1 - ancIdx));
-      } else {
-        const beforeList = dates.filter(dk => dk < anc.dateKey);
-        const afterList = dates.filter(dk => dk >= anc.dateKey);
-        beforeList.forEach((dk, i) => { detailByDate[dk] = seqToDetail(ancSeq - (beforeList.length - i)); });
-        afterList.forEach((dk, i) => { detailByDate[dk] = seqToDetail(ancSeq + 1 + i); });
-        totalUsed = ancSeq + 1 + afterList.length;
-      }
-    } else {
-      dates.forEach((dk, i) => {
-        detailByDate[dk] = seqToDetail(i);
+    if (hasInitRem) {
+      initRemVal = Math.max(0, Math.round(Number(initRemMap[yStr]) || 0));
+      carryIsManual = true;
+      carryFromPrev = Math.max(0, initRemVal - baseQuota);
+      const startSeq = Math.max(0, baseQuota - initRemVal);
+      const seqToDetail = makeSeqToDetail(carryFromPrev);
+
+      const afterDates = startDate ? dates.filter(dk => dk >= startDate) : dates;
+      const beforeDates = startDate ? dates.filter(dk => dk < startDate) : [];
+
+      afterDates.forEach((dk, i) => {
+        detailByDate[dk] = seqToDetail(startSeq + i);
       });
-      totalUsed = dates.length;
+      beforeDates.forEach((dk, i) => {
+        const prevSeq = startSeq - (beforeDates.length - i);
+        if (prevSeq >= 0) detailByDate[dk] = seqToDetail(prevSeq);
+      });
+
+      totalUsed = startSeq + afterDates.length;
+    } else {
+      if (carryMap && carryMap[yStr] !== undefined && carryMap[yStr] !== null && carryMap[yStr] !== '') {
+        carryFromPrev = Math.max(0, Number(carryMap[yStr]) || 0);
+        carryIsManual = true;
+      } else if ((depth || 0) < 2 && hasAnyActivityInYear(year - 1)) {
+        const prev = computeCarryCounterInfo(type, year - 1, (depth || 0) + 1);
+        carryFromPrev = Math.max(0, prev.remaining);
+      }
+
+      const anc = anchorMap[yStr];
+      if (anc && anc.dateKey && Number.isFinite(Number(anc.num)) && Number(anc.num) < 0) {
+        carryFromPrev = Math.max(carryFromPrev, Math.abs(Math.round(Number(anc.num))));
+      }
+
+      const seqToDetail = makeSeqToDetail(carryFromPrev);
+
+      if (anc && anc.dateKey && Number.isFinite(Number(anc.num)) && Number(anc.num) !== 0) {
+        const ancNum = Math.round(Number(anc.num));
+        let ancSeq;
+        if (ancNum < 0) {
+          ancSeq = carryFromPrev + ancNum;
+        } else if (anc.isCarry) {
+          ancSeq = ancNum - (baseQuota - carryFromPrev + 1);
+        } else {
+          ancSeq = carryFromPrev + ancNum - 1;
+        }
+        const ancIdx = dates.indexOf(anc.dateKey);
+        if (ancIdx >= 0) {
+          dates.forEach((dk, i) => {
+            detailByDate[dk] = seqToDetail(ancSeq + (i - ancIdx));
+          });
+          totalUsed = Math.max(ancSeq + 1, ancSeq + 1 + (dates.length - 1 - ancIdx));
+        } else {
+          const beforeList = dates.filter(dk => dk < anc.dateKey);
+          const afterList = dates.filter(dk => dk >= anc.dateKey);
+          beforeList.forEach((dk, i) => { detailByDate[dk] = seqToDetail(ancSeq - (beforeList.length - i)); });
+          afterList.forEach((dk, i) => { detailByDate[dk] = seqToDetail(ancSeq + 1 + i); });
+          totalUsed = ancSeq + 1 + afterList.length;
+        }
+      } else {
+        dates.forEach((dk, i) => {
+          detailByDate[dk] = seqToDetail(i);
+        });
+        totalUsed = dates.length;
+      }
     }
 
     const cetDeducted = type === 'CA' ? getCetTransferredOutForYear(year, 'CA') : 0;
@@ -12443,12 +12543,13 @@
       baseQuota,
       carryFromPrev,
       carryIsManual,
+      initRemVal,
       totalQuota,
       posedCount: dates.length,
       totalUsed,
       remaining: totalQuota - totalUsed - cetDeducted,
       detailByDate,
-      anchor: anc || null
+      anchor: anchorMap[yStr] || null
     };
   }
 
@@ -12474,11 +12575,59 @@
     const rh = ensureRhState();
     const yStr = String(year);
     const refK = refDateKey || getRefDateKeyForYear(year);
+    const startDate = (rh.startDate || '').trim();
     const holidays = getEligibleFrenchHolidays(year, !!rh.alsaceMoselle);
-    const acquiredHolidays = holidays.filter(h => h.key <= refK);
+
+    const autoAcquiredHolidays = holidays.filter(h => h.key <= refK && (!startDate || h.key >= startDate));
+
+    const initList = (rh.initRfItems && Array.isArray(rh.initRfItems[yStr])) ? rh.initRfItems[yStr] : [];
+    const initCodedHolidays = [];
+    let initNoCodeCount = 0;
+    const seenCodes = new Set(autoAcquiredHolidays.map(h => h.code));
+
+    initList.forEach(item => {
+      if (!item) return;
+      const hCode = String(item.code || '').trim().toUpperCase();
+      if (hCode) {
+        if (!seenCodes.has(hCode)) {
+          seenCodes.add(hCode);
+          let hDateKey = item.holidayDateKey || '';
+          let hName = item.name || getHolidayNameByCode(hCode, year) || hCode;
+          if (!hDateKey) {
+            const matchCur = getEligibleFrenchHolidays(year, true).find(x => x.code === hCode);
+            const refCheck = startDate || TODAY_KEY;
+            if (matchCur && matchCur.key <= refCheck) {
+              hDateKey = matchCur.key;
+              hName = matchCur.name;
+            } else {
+              const matchPrev = getEligibleFrenchHolidays(year - 1, true).find(x => x.code === hCode);
+              if (matchPrev) {
+                hDateKey = matchPrev.key;
+                hName = matchPrev.name;
+              } else if (matchCur) {
+                hDateKey = matchCur.key;
+                hName = matchCur.name;
+              }
+            }
+          }
+          initCodedHolidays.push({
+            code: hCode,
+            key: hDateKey || `${year}-01-01`,
+            name: hName,
+            eligibleRf: true,
+            fromInit: true
+          });
+        }
+      } else {
+        initNoCodeCount++;
+      }
+    });
+
+    const acquiredHolidays = [...initCodedHolidays, ...autoAcquiredHolidays];
     const acquired = acquiredHolidays.length;
     const totalAnnual = holidays.length;
-    const adjust = Number(rh.rfAdjust[yStr] || 0);
+    const legacyAdjust = Number((rh.rfAdjust && rh.rfAdjust[yStr]) || 0);
+    const manualPoolTotal = Math.max(0, initNoCodeCount + Math.max(0, legacyAdjust));
     const cet = ensureCetState();
     const yearRfCetTransfers = cet.transfers.filter(tr => tr && tr.year === yStr && tr.source === 'RF');
     const cetDeducted = yearRfCetTransfers.reduce((acc, tr) => acc + (Number(tr.days) || 0), 0);
@@ -12507,14 +12656,16 @@
       totalUsed = dates.length;
     }
 
-    const totalConsumed = totalUsed + cetDeducted;
-    const remaining = (acquired + adjust) - totalConsumed;
-
-    // 1) Correspondance exacte par code (RF1 -> F1, RF0 -> F0, etc.)
     const specificPosedByHCode = {};
     const genericPosedDates = [];
     items.forEach(it => {
-      const hCode = rfCodeToHolidayCode(it.code);
+      let hCode = rfCodeToHolidayCode(it.code);
+      if (!hCode && it.code === 'RF') {
+        const holSameDay = getHolidayByDateKey(it.key);
+        if (holSameDay && holSameDay.eligibleRf) {
+          hCode = holSameDay.code;
+        }
+      }
       if (hCode && !specificPosedByHCode[hCode]) {
         specificPosedByHCode[hCode] = it.key;
       } else {
@@ -12533,8 +12684,6 @@
       }
     });
 
-    // 2) Les RF génériques (sans code) consomment d'abord le reliquat manuel (adjust > 0), puis en FIFO les fériés restants
-    const manualPoolTotal = Math.max(0, adjust);
     let remManualForGeneric = manualPoolTotal;
     const overflowGenericPosed = [];
     genericPosedDates.forEach(dk => {
@@ -12586,13 +12735,14 @@
         deadlineKey,
         daysLeft,
         status,
-        consumedDate
+        consumedDate,
+        fromInit: !!h.fromInit
       };
     });
 
     const availableRfOptions = [];
     holidayDetails.forEach(h => {
-      if (h.status === 'open' || h.status === 'soon' || h.status === 'expired') {
+      if (h.status === 'open' || h.status === 'soon') {
         availableRfOptions.push({
           isManual: false,
           code: h.code,
@@ -12610,17 +12760,20 @@
         isManual: true,
         code: '',
         rfCode: 'RF',
-        name: 'Reliquat manuel (sans code)',
+        name: 'RF sans code (sans date limite)',
         remaining: manualPoolRemaining
       });
     }
+
+    const totalConsumed = totalUsed + cetDeducted;
+    const remaining = (acquired + manualPoolTotal) - totalConsumed;
 
     return {
       year,
       alsaceMoselle: !!rh.alsaceMoselle,
       acquired,
       totalAnnual,
-      adjust,
+      adjust: manualPoolTotal,
       manualPoolRemaining,
       cetDeducted,
       posedCount: dates.length,
@@ -12638,15 +12791,21 @@
     const rh = ensureRhState();
     const yStr = String(year);
     const refK = refDateKey || getRefDateKeyForYear(year);
-    const acquired = refK >= `${year}-09-01` ? 1 : 0;
-    const adjust = Number(rh.ahAdjust[yStr] || 0);
-    const posed = getStatusDatesInYear(year, ['AH']).length;
+    const posedDates = getStatusDatesInYear(year, ['AH']).map(x => x.key);
+    const takenManual = !!(rh.ahTaken && rh.ahTaken[yStr]);
+    const legacyAdj = Number((rh.ahAdjust && rh.ahAdjust[yStr]) || 0);
+    const hasCal = posedDates.length > 0;
+    const taken = takenManual || hasCal || legacyAdj < 0;
+    const eligibleNow = refK >= `${year}-09-01`;
+    const acquired = (!takenManual && eligibleNow) ? 1 : 0;
+    const remaining = taken ? 0 : (eligibleNow ? 1 : 0);
     return {
       year,
       acquired,
-      adjust,
-      posedCount: posed,
-      remaining: (acquired + adjust) - posed
+      takenManual,
+      calDate: posedDates[0] || '',
+      posedCount: posedDates.length,
+      remaining
     };
   }
 
@@ -12654,17 +12813,25 @@
     const rh = ensureRhState();
     const yStr = String(year);
     const items = getStatusDatesInYear(year, ['JFC1', 'JFC2']);
-    const hasJfc1 = items.some(x => x.code === 'JFC1');
-    const hasJfc2 = items.some(x => x.code === 'JFC2');
-    const adjust = Number(rh.jfcAdjust[yStr] || 0);
-    const posed = items.length;
+    const jfc1Item = items.find(x => x.code === 'JFC1');
+    const jfc2Item = items.find(x => x.code === 'JFC2');
+    const jfc1CalDate = jfc1Item ? jfc1Item.key : '';
+    const jfc2CalDate = jfc2Item ? jfc2Item.key : '';
+    const jfc1Manual = !!(rh.jfc1Taken && rh.jfc1Taken[yStr]);
+    const jfc2Manual = !!(rh.jfc2Taken && rh.jfc2Taken[yStr]);
+    const hasJfc1 = jfc1Manual || !!jfc1CalDate;
+    const hasJfc2 = jfc2Manual || !!jfc2CalDate;
+    const remaining = (hasJfc1 ? 0 : 1) + (hasJfc2 ? 0 : 1);
     return {
       year,
       hasJfc1,
       hasJfc2,
-      adjust,
-      posedCount: posed,
-      remaining: (2 + adjust) - posed,
+      jfc1Manual,
+      jfc2Manual,
+      jfc1CalDate,
+      jfc2CalDate,
+      posedCount: items.length,
+      remaining,
       nextCode: !hasJfc1 ? 'JFC1' : 'JFC2'
     };
   }
@@ -13093,8 +13260,11 @@
       const det = dateKey ? info.detailByDate[dateKey] : null;
       rhCounterModalTitle.textContent = dateKey ? `${code} — ${formatDateFR(dateKey)}` : `Compteur ${code} ${year}`;
       if (det) {
-        const yrTag = det.isCarry && det.displayYear ? ` (${det.displayYear})` : '';
-        heroBig = `${code} ${det.num} / ${det.quota}${yrTag}`;
+        if (det.isCarry && det.signedNum < 0) {
+          heroBig = `${det.pillLabel} (report ${det.displayYear})`;
+        } else {
+          heroBig = `${det.pillLabel} / ${det.quota}`;
+        }
       } else {
         heroBig = `Reste : ${info.remaining} ${code}`;
       }
@@ -13135,26 +13305,36 @@
       const manNote = info.manualPoolRemaining > 0 ? ` • Dont ${info.manualPoolRemaining} sans code` : '';
       heroSub = `Acquis : ${info.acquired}/${info.totalAnnual} fériés • Ajust. : ${info.adjust >= 0 ? '+' : ''}${info.adjust}${cetRfNote} • Posés : ${info.totalUsed} • Reste : ${info.remaining}${manNote}`;
 
-      const rfRowsHtml = info.holidayDetails.length
-        ? info.holidayDetails.map(h => {
-            let badge = '';
-            if (h.status === 'posed') badge = `<span class="rh-badge-ok">✓ Posé ${formatDateShortFR(h.consumedDate).slice(0, 5)}</span>`;
-            else if (h.status === 'cet') badge = `<span class="rh-badge-cet">CET</span>`;
-            else if (h.status === 'expired') badge = `<span class="rh-badge-exp">Expiré ${formatDateShortFR(h.deadlineKey).slice(0, 5)}</span>`;
-            else if (h.status === 'soon') badge = `<span class="rh-badge-warn">⏳ Avant ${formatDateShortFR(h.deadlineKey).slice(0, 5)} (${h.daysLeft} j)</span>`;
-            else badge = `<span class="rh-badge-open">Avant ${formatDateShortFR(h.deadlineKey).slice(0, 5)} (${h.daysLeft} j)</span>`;
-            return `<div class="rh-tl-row"><span><span class="rh-hol-code">${h.rfCode}</span><strong>${formatDateShortFR(h.key).slice(0, 5)}</strong> — ${h.name}</span>${badge}</div>`;
-          }).join('')
-        : `<div style="font-size:12px; color:#64748b;">Aucun jour férié acquis à la date de référence en ${year}.</div>`;
+      const activeHols = info.holidayDetails.filter(h => h.status !== 'expired');
+      const expiredHols = info.holidayDetails.filter(h => h.status === 'expired');
+
+      const renderHolRow = (h) => {
+        let badge = '';
+        if (h.status === 'posed') badge = `<span class="rh-badge-ok">✓ Posé ${formatDateShortFR(h.consumedDate).slice(0, 5)}</span>`;
+        else if (h.status === 'cet') badge = `<span class="rh-badge-cet">CET</span>`;
+        else if (h.status === 'expired') badge = `<span class="rh-badge-exp">Expiré ${formatDateShortFR(h.deadlineKey).slice(0, 5)}</span>`;
+        else if (h.status === 'soon') badge = `<span class="rh-badge-warn">⏳ Avant ${formatDateShortFR(h.deadlineKey).slice(0, 5)} (${h.daysLeft} j)</span>`;
+        else badge = `<span class="rh-badge-open">Avant ${formatDateShortFR(h.deadlineKey).slice(0, 5)} (${h.daysLeft} j)</span>`;
+        return `<div class="rh-tl-row"><span><span class="rh-hol-code">${h.rfCode}</span><strong>${formatDateShortFR(h.key).slice(0, 5)}</strong> — ${h.name}</span>${badge}</div>`;
+      };
+
+      const rfRowsHtml = activeHols.length
+        ? activeHols.map(renderHolRow).join('')
+        : (info.manualPoolRemaining > 0 ? '' : `<div style="font-size:12px; color:#64748b;">Aucun RF en cours en ${year}.</div>`);
 
       const manRowHtml = info.manualPoolRemaining > 0
-        ? `<div class="rh-tl-row"><span><span class="rh-hol-code">RF</span>Reliquat manuel sans code</span><span class="rh-badge-open">Reste ${info.manualPoolRemaining}</span></div>`
+        ? `<div class="rh-tl-row"><span><span class="rh-hol-code">RF</span>Sans code (pas de date limite)</span><span class="rh-badge-open">Reste ${info.manualPoolRemaining}</span></div>`
+        : '';
+
+      const expiredDetailsHtml = expiredHols.length
+        ? `<details style="margin-top:6px;"><summary style="font-size:11.5px; font-weight:700; color:#64748b; cursor:pointer;">Voir les RF expirés (${expiredHols.length})</summary><div class="rh-timeline-list" style="margin-top:5px;">${expiredHols.map(renderHolRow).join('')}</div></details>`
         : '';
 
       formHtml = `
         <div class="rh-section-card">
-          <div class="field-label">Jours fériés ${year} (${info.alsaceMoselle ? 'Alsace-Moselle' : 'Régime général'}) &amp; validité 3 mois</div>
+          <div class="field-label">Suivi RF ${year} (${info.alsaceMoselle ? 'Alsace-Moselle' : 'Régime général'})</div>
           <div class="rh-timeline-list">${rfRowsHtml}${manRowHtml}</div>
+          ${expiredDetailsHtml}
         </div>
         ${departLinkHtml}`;
     } else if (code === 'RG') {
@@ -13199,13 +13379,18 @@
       const info = computeAhInfo(year);
       rhCounterModalTitle.textContent = dateKey ? `AH — ${formatDateFR(dateKey)}` : `Compteur AH ${year}`;
       heroBig = `Reste : ${info.remaining} AH`;
-      heroSub = `Crédité +1 au 1er septembre (non reportable) • Acquis : ${info.acquired} • Ajust. : ${info.adjust >= 0 ? '+' : ''}${info.adjust} • Posés : ${info.posedCount}`;
+      const ahStateTxt = info.calDate
+        ? `Posé le ${formatDateShortFR(info.calDate)}`
+        : (info.takenManual ? "Déjà pris avant l'appli" : (info.acquired ? 'Disponible (+1 depuis le 1er sept.)' : 'Crédité +1 au 1er septembre'));
+      heroSub = `${ahStateTxt} • Non reportable`;
       formHtml = departLinkHtml;
     } else if (code === 'JFC') {
       const info = computeJfcInfo(year);
       rhCounterModalTitle.textContent = dateKey ? `${exactStatusCode || 'JFC'} — ${formatDateFR(dateKey)}` : `Compteur JFC ${year}`;
       heroBig = `Reste : ${info.remaining} JFC`;
-      heroSub = `1 JFC1 (${info.hasJfc1 ? 'posée' : 'à poser'}) + 1 JFC2 (${info.hasJfc2 ? 'posée' : 'à poser'}) • Ajust. : ${info.adjust >= 0 ? '+' : ''}${info.adjust} • Non reportable`;
+      const j1Txt = info.jfc1CalDate ? `posée le ${formatDateShortFR(info.jfc1CalDate).slice(0, 5)}` : (info.jfc1Manual ? 'déjà passée' : 'à poser');
+      const j2Txt = info.jfc2CalDate ? `posée le ${formatDateShortFR(info.jfc2CalDate).slice(0, 5)}` : (info.jfc2Manual ? 'déjà passée' : 'à poser');
+      heroSub = `JFC1 (${j1Txt}) • JFC2 (${j2Txt}) • Non reportable`;
       formHtml = departLinkHtml;
     }
 
@@ -13227,6 +13412,11 @@
         const yrSel = document.getElementById('initRhYear');
         if (yrSel) yrSel.value = String(year);
         openSettingsOnTab('tabAncrages');
+        const initDet = document.getElementById('rhInitDetails');
+        if (initDet) {
+          initDet.open = true;
+          setTimeout(() => initDet.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
       };
     }
 
@@ -13767,7 +13957,116 @@
     if (cetModal) cetModal.classList.add('open');
   }
 
-  // ----- SECTION INITIALISATION DES COMPTEURS DANS L'ONGLET DÉPART -----
+  // ----- SECTION INITIALISATION DES COMPTEURS DANS L'ONGLET DÉBUTER -----
+  function populateInitRfAddSelect(year, alsaceMoselle) {
+    const sel = document.getElementById('initRfAddSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    const optGen = document.createElement('option');
+    optGen.value = '';
+    optGen.textContent = 'RF (sans code — pas de date limite)';
+    sel.appendChild(optGen);
+
+    const hols = getEligibleFrenchHolidays(year, !!alsaceMoselle);
+    hols.forEach(h => {
+      const o = document.createElement('option');
+      o.value = h.code;
+      o.textContent = `${holidayCodeToRfCode(h.code)} — ${h.name} (${formatDateShortFR(h.key).slice(0, 5)})`;
+      sel.appendChild(o);
+    });
+  }
+
+  function renderInitRfItemsList(year) {
+    const box = document.getElementById('initRfItemsList');
+    if (!box) return;
+    const rh = ensureRhState();
+    const yStr = String(year);
+    const list = (rh.initRfItems && Array.isArray(rh.initRfItems[yStr])) ? rh.initRfItems[yStr] : [];
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:11.5px; color:#64748b;">Aucun RF restant ajouté.</div>';
+      return;
+    }
+    list.forEach((it, idx) => {
+      const row = document.createElement('div');
+      row.className = 'rh-tl-row';
+      let leftHtml = '';
+      if (it.code) {
+        const dl = it.holidayDateKey ? addMonthsToDateKey(it.holidayDateKey, 3) : '';
+        const dlTxt = dl ? ` • avant ${formatDateShortFR(dl).slice(0, 5)}` : '';
+        leftHtml = `<span><span class="rh-hol-code">${it.rfCode || holidayCodeToRfCode(it.code)}</span><strong>${it.name || it.code}</strong>${dlTxt}</span>`;
+      } else {
+        leftHtml = `<span><span class="rh-hol-code">RF</span>Sans code (pas de date limite)</span>`;
+      }
+      row.innerHTML = leftHtml;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger btn-sm';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        rh.initRfItems[yStr].splice(idx, 1);
+        saveState();
+        renderInitRfItemsList(year);
+        if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        rerenderVisibleMonths();
+      });
+      row.appendChild(delBtn);
+      box.appendChild(row);
+    });
+  }
+
+  function updateCarryInitLivePreview(type, year) {
+    const inp = document.getElementById(type === 'RM' ? 'initRmRem' : 'initCaRem');
+    const prevEl = document.getElementById(type === 'RM' ? 'initRmPreview' : 'initCaPreview');
+    if (!inp || !prevEl) return;
+    const rh = ensureRhState();
+    const yStr = String(year);
+    const baseOnly = type === 'RM' ? 10 : 28;
+    const extra = type === 'CA' ? (Number((rh.caExtra && rh.caExtra[yStr]) || 0) || 0) : 0;
+    const baseQuota = baseOnly + extra;
+    const raw = (inp.value || '').trim();
+
+    if (raw === '') {
+      let autoCarry = 0;
+      if (hasAnyActivityInYear(year - 1)) {
+        const prev = computeCarryCounterInfo(type, year - 1, 1);
+        autoCarry = Math.max(0, prev.remaining);
+      }
+      if (autoCarry > 0) {
+        const seq = [];
+        for (let k = autoCarry; k >= 1 && seq.length < 2; k--) seq.push(`${type}-${k}`);
+        if (autoCarry > 2) seq.push('…', `${type}-1`);
+        prevEl.innerHTML = `Calcul auto : <strong>${autoCarry} j de report</strong> → prochains : <strong>${seq.join(', ')}</strong>, puis <strong>${type}1</strong>`;
+      } else {
+        prevEl.innerHTML = `Calcul auto : aucun report → prochains : <strong>${type}1, ${type}2, ${type}3</strong>`;
+      }
+      return;
+    }
+
+    const n = Math.max(0, Math.round(Number(raw) || 0));
+    if (n === 0) {
+      prevEl.innerHTML = `<strong>Compteur à 0</strong> (tous les ${type} de l'année déjà pris)`;
+      return;
+    }
+    if (n > baseQuota) {
+      const carry = n - baseQuota;
+      const seq = [];
+      for (let k = carry; k >= 1 && seq.length < 3; k--) seq.push(`${type}-${k}`);
+      if (carry > 3) seq.push('…', `${type}-1`);
+      prevEl.innerHTML = `<strong>${carry} jour${carry > 1 ? 's' : ''} de report</strong> → prochains : <strong>${seq.join(', ')}</strong>, puis <strong>${type}1</strong>`;
+      return;
+    }
+    const taken = baseQuota - n;
+    const startNum = taken + 1;
+    const seq = [];
+    for (let i = 0; i < Math.min(3, n); i++) seq.push(`${type}${startNum + i}`);
+    if (taken === 0) {
+      prevEl.innerHTML = `Aucun report → prochains : <strong>${seq.join(', ')}</strong>`;
+    } else {
+      prevEl.innerHTML = `<strong>${taken} déjà pris</strong> → prochains : <strong>${seq.join(', ')}</strong>`;
+    }
+  }
+
   function renderRhInitSection() {
     const yrSel = document.getElementById('initRhYear');
     if (!yrSel) return;
@@ -13785,8 +14084,14 @@
     const yStr = String(year);
     const rh = ensureRhState();
 
+    const startDtEl = document.getElementById('initRhStartDate');
+    if (startDtEl) startDtEl.value = rh.startDate || '';
+
     const chkAls = document.getElementById('initChkAlsace');
     if (chkAls) chkAls.checked = !!rh.alsaceMoselle;
+
+    populateInitRfAddSelect(year, !!rh.alsaceMoselle);
+    renderInitRfItemsList(year);
 
     const rpAnc = rh.rpAnchors[yStr] || null;
     const rpDateEl = document.getElementById('initRpDate');
@@ -13797,51 +14102,45 @@
     if (rpClrEl) rpClrEl.style.display = rpAnc ? 'inline-flex' : 'none';
 
     const rmInfo = computeCarryCounterInfo('RM', year);
-    const rmAnc = rh.rmAnchors[yStr] || null;
-    const rmCarryLbl = document.getElementById('initRmCarryLbl');
-    const rmCarryEl = document.getElementById('initRmCarry');
-    const rmDateEl = document.getElementById('initRmDate');
-    const rmNumEl = document.getElementById('initRmNum');
-    const rmIsCarryEl = document.getElementById('initRmIsCarry');
-    const rmClrEl = document.getElementById('initRmClear');
-    if (rmCarryLbl) rmCarryLbl.textContent = `Report ${year - 1} (${rmInfo.carryIsManual ? 'manuel' : 'auto'})`;
-    if (rmCarryEl) rmCarryEl.value = rh.rmCarry[yStr] !== undefined ? String(rh.rmCarry[yStr]) : '';
-    if (rmCarryEl) rmCarryEl.placeholder = `Auto (${rmInfo.carryFromPrev})`;
-    if (rmDateEl) rmDateEl.value = (rmAnc && rmAnc.dateKey) || '';
-    if (rmNumEl) rmNumEl.value = (rmAnc && rmAnc.num) ? String(rmAnc.num) : '';
-    if (rmIsCarryEl) rmIsCarryEl.checked = !!(rmAnc && rmAnc.isCarry);
-    if (rmClrEl) rmClrEl.style.display = rmAnc ? 'inline-flex' : 'none';
+    const rmRemEl = document.getElementById('initRmRem');
+    if (rmRemEl) {
+      rmRemEl.value = (rh.rmInitRem && rh.rmInitRem[yStr] !== undefined && rh.rmInitRem[yStr] !== null && rh.rmInitRem[yStr] !== '')
+        ? String(rh.rmInitRem[yStr])
+        : '';
+      rmRemEl.placeholder = `Auto (${rmInfo.baseQuota + rmInfo.carryFromPrev})`;
+    }
+    updateCarryInitLivePreview('RM', year);
 
     const caInfo = computeCarryCounterInfo('CA', year);
-    const caAnc = rh.caAnchors[yStr] || null;
-    const caCarryLbl = document.getElementById('initCaCarryLbl');
-    const caCarryEl = document.getElementById('initCaCarry');
-    const caDateEl = document.getElementById('initCaDate');
-    const caNumEl = document.getElementById('initCaNum');
-    const caIsCarryEl = document.getElementById('initCaIsCarry');
-    const caClrEl = document.getElementById('initCaClear');
-    if (caCarryLbl) caCarryLbl.textContent = `Report ${year - 1} (${caInfo.carryIsManual ? 'manuel' : 'auto'})`;
-    if (caCarryEl) caCarryEl.value = rh.caCarry[yStr] !== undefined ? String(rh.caCarry[yStr]) : '';
-    if (caCarryEl) caCarryEl.placeholder = `Auto (${caInfo.carryFromPrev})`;
-    if (caDateEl) caDateEl.value = (caAnc && caAnc.dateKey) || '';
-    if (caNumEl) caNumEl.value = (caAnc && caAnc.num) ? String(caAnc.num) : '';
-    if (caIsCarryEl) caIsCarryEl.checked = !!(caAnc && caAnc.isCarry);
-    if (caClrEl) caClrEl.style.display = caAnc ? 'inline-flex' : 'none';
+    const caTitleEl = document.getElementById('initCaTitleLbl');
+    if (caTitleEl) {
+      caTitleEl.textContent = caInfo.extraDays > 0
+        ? `CA — Congés annuels (${caInfo.baseQuota} j/an dont +${caInfo.extraDays} exc.)`
+        : 'CA — Congés annuels (28 j/an)';
+    }
+    const caRemEl = document.getElementById('initCaRem');
+    if (caRemEl) {
+      caRemEl.value = (rh.caInitRem && rh.caInitRem[yStr] !== undefined && rh.caInitRem[yStr] !== null && rh.caInitRem[yStr] !== '')
+        ? String(rh.caInitRem[yStr])
+        : '';
+      caRemEl.placeholder = `Auto (${caInfo.baseQuota + caInfo.carryFromPrev})`;
+    }
+    updateCarryInitLivePreview('CA', year);
 
-    const rfAnc = rh.rfAnchors[yStr] || null;
-    const rfAdjEl = document.getElementById('initRfAdjust');
-    const rfDateEl = document.getElementById('initRfDate');
-    const rfNumEl = document.getElementById('initRfNum');
-    const rfClrEl = document.getElementById('initRfClear');
-    if (rfAdjEl) rfAdjEl.value = String(Number(rh.rfAdjust[yStr] || 0));
-    if (rfDateEl) rfDateEl.value = (rfAnc && rfAnc.dateKey) || '';
-    if (rfNumEl) rfNumEl.value = (rfAnc && rfAnc.num) ? String(rfAnc.num) : '';
-    if (rfClrEl) rfClrEl.style.display = rfAnc ? 'inline-flex' : 'none';
-
-    const ahAdjEl = document.getElementById('initAhAdjust');
-    const jfcAdjEl = document.getElementById('initJfcAdjust');
-    if (ahAdjEl) ahAdjEl.value = String(Number(rh.ahAdjust[yStr] || 0));
-    if (jfcAdjEl) jfcAdjEl.value = String(Number(rh.jfcAdjust[yStr] || 0));
+    const ahInfo = computeAhInfo(year);
+    const jfcInfo = computeJfcInfo(year);
+    const chkAh = document.getElementById('initAhTaken');
+    const chkJ1 = document.getElementById('initJfc1Taken');
+    const chkJ2 = document.getElementById('initJfc2Taken');
+    const hintAh = document.getElementById('initAhCalHint');
+    const hintJ1 = document.getElementById('initJfc1CalHint');
+    const hintJ2 = document.getElementById('initJfc2CalHint');
+    if (chkAh) chkAh.checked = !!ahInfo.takenManual;
+    if (chkJ1) chkJ1.checked = !!jfcInfo.jfc1Manual;
+    if (chkJ2) chkJ2.checked = !!jfcInfo.jfc2Manual;
+    if (hintAh) hintAh.textContent = ahInfo.calDate ? `(Posé le ${formatDateShortFR(ahInfo.calDate).slice(0, 5)})` : '';
+    if (hintJ1) hintJ1.textContent = jfcInfo.jfc1CalDate ? `(Posé le ${formatDateShortFR(jfcInfo.jfc1CalDate).slice(0, 5)})` : '';
+    if (hintJ2) hintJ2.textContent = jfcInfo.jfc2CalDate ? `(Posé le ${formatDateShortFR(jfcInfo.jfc2CalDate).slice(0, 5)})` : '';
 
     const cetInfo = computeCetInfo(year);
     const cetCurEl = document.getElementById('initCetCur');
@@ -13865,6 +14164,60 @@
     const yrSel = document.getElementById('initRhYear');
     if (yrSel) yrSel.addEventListener('change', renderRhInitSection);
 
+    const chkAls = document.getElementById('initChkAlsace');
+    if (chkAls) {
+      chkAls.addEventListener('change', () => {
+        const year = Number((document.getElementById('initRhYear') || {}).value) || Number(TODAY_KEY.slice(0, 4));
+        populateInitRfAddSelect(year, !!chkAls.checked);
+      });
+    }
+
+    const btnRfAdd = document.getElementById('btnInitRfAdd');
+    if (btnRfAdd) {
+      btnRfAdd.addEventListener('click', () => {
+        const year = Number((document.getElementById('initRhYear') || {}).value) || Number(TODAY_KEY.slice(0, 4));
+        const yStr = String(year);
+        const rh = ensureRhState();
+        if (!rh.initRfItems || typeof rh.initRfItems !== 'object') rh.initRfItems = {};
+        if (!Array.isArray(rh.initRfItems[yStr])) rh.initRfItems[yStr] = [];
+
+        const sel = document.getElementById('initRfAddSelect');
+        const hCode = sel ? String(sel.value || '').trim().toUpperCase() : '';
+        if (hCode) {
+          if (rh.initRfItems[yStr].some(x => x && x.code === hCode)) {
+            showToast(`${holidayCodeToRfCode(hCode)} est déjà dans la liste`);
+            return;
+          }
+          const startDt = ((document.getElementById('initRhStartDate') || {}).value || '').trim() || rh.startDate || TODAY_KEY;
+          const matchCur = getEligibleFrenchHolidays(year, true).find(x => x.code === hCode);
+          const matchPrev = getEligibleFrenchHolidays(year - 1, true).find(x => x.code === hCode);
+          let chosen = matchCur;
+          if (matchCur && matchCur.key > startDt && matchPrev) {
+            chosen = matchPrev;
+          }
+          rh.initRfItems[yStr].push({
+            id: 'rfinit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            code: hCode,
+            rfCode: holidayCodeToRfCode(hCode),
+            name: chosen ? chosen.name : hCode,
+            holidayDateKey: chosen ? chosen.key : `${year}-01-01`
+          });
+        } else {
+          rh.initRfItems[yStr].push({
+            id: 'rfinit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            code: '',
+            rfCode: 'RF',
+            name: 'Sans code',
+            holidayDateKey: ''
+          });
+        }
+        saveState();
+        renderInitRfItemsList(year);
+        if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        rerenderVisibleMonths();
+      });
+    }
+
     const cetChkEl = document.getElementById('initCetChkBonus');
     const cetDaysGrp = document.getElementById('initCetSavedDaysGroup');
     if (cetChkEl && cetDaysGrp) {
@@ -13883,13 +14236,26 @@
         saveState();
         renderRhInitSection();
         if (currentAdminKey) refreshAdminBalances(currentAdminKey);
+        rerenderVisibleMonths();
         showToast(`Recalage ${lbl} supprimé`);
       });
     };
     bindClearAnchor('initRpClear', 'rpAnchors', 'RP');
-    bindClearAnchor('initRmClear', 'rmAnchors', 'RM');
-    bindClearAnchor('initCaClear', 'caAnchors', 'CA');
-    bindClearAnchor('initRfClear', 'rfAnchors', 'RF');
+
+    const rmRemInp = document.getElementById('initRmRem');
+    if (rmRemInp) {
+      rmRemInp.addEventListener('input', () => {
+        const y = Number((document.getElementById('initRhYear') || {}).value) || Number(TODAY_KEY.slice(0, 4));
+        updateCarryInitLivePreview('RM', y);
+      });
+    }
+    const caRemInp = document.getElementById('initCaRem');
+    if (caRemInp) {
+      caRemInp.addEventListener('input', () => {
+        const y = Number((document.getElementById('initRhYear') || {}).value) || Number(TODAY_KEY.slice(0, 4));
+        updateCarryInitLivePreview('CA', y);
+      });
+    }
 
     const saveBtn = document.getElementById('btnSaveRhInit');
     if (saveBtn) {
@@ -13923,36 +14289,45 @@
           delete cet.yearBonus[yStr];
         }
 
-        const chkAls = document.getElementById('initChkAlsace');
-        if (chkAls) rh.alsaceMoselle = !!chkAls.checked;
+        const startDtEl = document.getElementById('initRhStartDate');
+        if (startDtEl) rh.startDate = (startDtEl.value || '').trim();
+
+        const chkAlsEl = document.getElementById('initChkAlsace');
+        if (chkAlsEl) rh.alsaceMoselle = !!chkAlsEl.checked;
 
         const rpDt = ((document.getElementById('initRpDate') || {}).value || '').trim();
         const rpNum = Number((document.getElementById('initRpNum') || {}).value);
         if (rpDt && rpNum >= 1) rh.rpAnchors[yStr] = { dateKey: rpDt, num: Math.round(rpNum) };
 
-        const rmCarryRaw = ((document.getElementById('initRmCarry') || {}).value || '').trim();
-        if (rmCarryRaw !== '') rh.rmCarry[yStr] = Math.max(0, Number(rmCarryRaw) || 0);
-        else delete rh.rmCarry[yStr];
-        const rmDt = ((document.getElementById('initRmDate') || {}).value || '').trim();
-        const rmNum = Number((document.getElementById('initRmNum') || {}).value);
-        const rmIsC = !!(document.getElementById('initRmIsCarry') || {}).checked;
-        if (rmDt && rmNum >= 1) rh.rmAnchors[yStr] = { dateKey: rmDt, num: Math.round(rmNum), isCarry: rmIsC };
+        if (!rh.rmInitRem || typeof rh.rmInitRem !== 'object') rh.rmInitRem = {};
+        if (!rh.caInitRem || typeof rh.caInitRem !== 'object') rh.caInitRem = {};
 
-        const caCarryRaw = ((document.getElementById('initCaCarry') || {}).value || '').trim();
-        if (caCarryRaw !== '') rh.caCarry[yStr] = Math.max(0, Number(caCarryRaw) || 0);
-        else delete rh.caCarry[yStr];
-        const caDt = ((document.getElementById('initCaDate') || {}).value || '').trim();
-        const caNum = Number((document.getElementById('initCaNum') || {}).value);
-        const caIsC = !!(document.getElementById('initCaIsCarry') || {}).checked;
-        if (caDt && caNum >= 1) rh.caAnchors[yStr] = { dateKey: caDt, num: Math.round(caNum), isCarry: caIsC };
+        const rmRemRaw = ((document.getElementById('initRmRem') || {}).value || '').trim();
+        if (rmRemRaw !== '') {
+          rh.rmInitRem[yStr] = Math.max(0, Math.round(Number(rmRemRaw) || 0));
+          delete rh.rmCarry[yStr];
+          delete rh.rmAnchors[yStr];
+        } else {
+          delete rh.rmInitRem[yStr];
+        }
 
-        rh.rfAdjust[yStr] = Number((document.getElementById('initRfAdjust') || {}).value) || 0;
-        const rfDt = ((document.getElementById('initRfDate') || {}).value || '').trim();
-        const rfNum = Number((document.getElementById('initRfNum') || {}).value);
-        if (rfDt && rfNum >= 1) rh.rfAnchors[yStr] = { dateKey: rfDt, num: Math.round(rfNum) };
+        const caRemRaw = ((document.getElementById('initCaRem') || {}).value || '').trim();
+        if (caRemRaw !== '') {
+          rh.caInitRem[yStr] = Math.max(0, Math.round(Number(caRemRaw) || 0));
+          delete rh.caCarry[yStr];
+          delete rh.caAnchors[yStr];
+        } else {
+          delete rh.caInitRem[yStr];
+        }
 
-        rh.ahAdjust[yStr] = Number((document.getElementById('initAhAdjust') || {}).value) || 0;
-        rh.jfcAdjust[yStr] = Number((document.getElementById('initJfcAdjust') || {}).value) || 0;
+        if (!rh.ahTaken || typeof rh.ahTaken !== 'object') rh.ahTaken = {};
+        if (!rh.jfc1Taken || typeof rh.jfc1Taken !== 'object') rh.jfc1Taken = {};
+        if (!rh.jfc2Taken || typeof rh.jfc2Taken !== 'object') rh.jfc2Taken = {};
+        rh.ahTaken[yStr] = !!(document.getElementById('initAhTaken') || {}).checked;
+        rh.jfc1Taken[yStr] = !!(document.getElementById('initJfc1Taken') || {}).checked;
+        rh.jfc2Taken[yStr] = !!(document.getElementById('initJfc2Taken') || {}).checked;
+        delete rh.ahAdjust[yStr];
+        delete rh.jfcAdjust[yStr];
 
         let transCur = 0, transFin = 0;
         cet.transfers.forEach(tr => {
