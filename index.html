@@ -3490,6 +3490,37 @@
     color: #94a3b8;
   }
 
+
+  /* === V1.6 : OPTION A TUILES ÉPURÉES, REMETTRE ROULEMENT & CLICS COURTS === */
+  .admin-tile {
+    min-height: 40px !important;
+  }
+  .admin-tile-main {
+    padding: 9px 6px !important;
+    font-size: 14.5px !important;
+  }
+  .btn-restore-cycle {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #ca8a04;
+    background: #fef9c3;
+    color: #854d0e;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .btn-restore-cycle:active {
+    transform: scale(0.97);
+    filter: brightness(0.94);
+  }
+  body.dark-mode .btn-restore-cycle {
+    background: #422006;
+    border-color: #eab308;
+    color: #fef08a;
+  }
+
 </style>
 </head>
 <body>
@@ -3520,51 +3551,35 @@
       <button class="modal-close" data-close="adminModal">&times;</button>
     </div>
     <div class="modal-body">
-      <div class="admin-lp-hint">Appui long sur une case pour poser ou retirer</div>
-      <button type="button" class="btn-undo-last" id="btnAdminUndoLast" style="display:none;"></button>
+      <button type="button" class="btn-restore-cycle" id="btnAdminRestoreCycle" style="display:none;"></button>
       <div class="admin-remove-row" id="adminRemoveRow"></div>
       <div class="admin-grid-v64" id="adminStatusGrid">
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="CA">CA</button>
-          <button type="button" class="admin-tile-bal" data-bal="CA">--</button>
         </div>
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="RP">RP</button>
-          <button type="button" class="admin-tile-bal" data-bal="RP">--</button>
         </div>
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="RG">RG</button>
-          <button type="button" class="admin-tile-bal" data-bal="RG">--</button>
         </div>
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="RF">RF</button>
-          <button type="button" class="admin-tile-bal" data-bal="RF">--</button>
         </div>
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="RM">RM</button>
-          <button type="button" class="admin-tile-bal" data-bal="RM">--</button>
         </div>
         <div class="admin-tile">
           <button type="button" class="admin-tile-main" data-admin="AH">AH</button>
-          <button type="button" class="admin-tile-bal" data-bal="AH">--</button>
         </div>
         <div class="admin-tile jfc-tile">
           <button type="button" class="admin-tile-main" id="btnAdminJfcAuto">JFC</button>
-          <button type="button" class="admin-tile-bal" data-bal="JFC">--</button>
         </div>
-        <div class="admin-tile ddi-tile">
-          <button type="button" class="admin-tile-main" id="btnAdminDdiToggle">D / d / i</button>
-          <button type="button" class="admin-tile-bal" id="btnAdminDdiSub">▾ Choisir</button>
-        </div>
-        <div class="admin-tile rg-est-tile" id="btnAdminRgEstTile">
-          <button type="button" class="admin-tile-main" id="btnAdminRgEstMain">~RG</button>
-          <button type="button" class="admin-tile-bal" id="btnAdminRgEstBal">Estim.</button>
-        </div>
-      </div>
-      <div class="admin-grid-v64" id="btnAdminCetRow" style="margin-top:8px;">
         <div class="admin-tile cet-tile" id="btnAdminCetTile">
           <button type="button" class="admin-tile-main" id="btnAdminCetPose">CET</button>
-          <button type="button" class="admin-tile-bal" id="btnAdminCetBal">Courant : --</button>
+        </div>
+        <div class="admin-tile ddi-tile">
+          <button type="button" class="admin-tile-main" id="btnAdminDdiToggle">D / d / i ▾</button>
         </div>
       </div>
       <div class="admin-ddi-drawer" id="adminDdiDrawer">
@@ -4137,12 +4152,12 @@
         </div>
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.5</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.8</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.5</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.8</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -5274,7 +5289,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.5';
+  const APP_VERSION = 'V1.8';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5425,6 +5440,7 @@
       grilles: [],
       anchors: [],
       overrides: {},
+      prevDayStates: {},
       savedFacs: {},
       notes: {},
       rhrDeletedRefs: [],
@@ -5446,6 +5462,7 @@
             grilles: parsed.grilles,
             anchors: Array.isArray(parsed.anchors) ? parsed.anchors : [],
             overrides: parsed.overrides || {},
+            prevDayStates: (parsed.prevDayStates && typeof parsed.prevDayStates === 'object') ? parsed.prevDayStates : {},
             savedFacs: parsed.savedFacs || {},
             notes: parsed.notes || {},
             rhrDeletedRefs: Array.isArray(parsed.rhrDeletedRefs) ? parsed.rhrDeletedRefs : [],
@@ -7466,19 +7483,32 @@
             }
           }
 
-          const rhrPairId = 'rhr_orphan_out_' + s.cellIdx + '_' + s.slotIdx;
-          s.rhrPairId = rhrPairId;
-          s.rhrSide = 'left';
-          intervals.push({
-            startC: end1,
-            endC: orphanEnd,
-            kind: 'rhr',
-            place: fsNorm,
-            midC: (end1 + orphanEnd) / 2,
-            rhrPairId,
-            orphan: true,
-            endQMarkC: orphanEnd
-          });
+          // Bloquer le trait bleu clair RHR orphelin à la bordure de toute case en statut (CA, RP, RF, etc.)
+          const startDayOut = Math.floor(end1);
+          const endDayOut = Math.floor(orphanEnd - 1e-6);
+          for (let dIdx = startDayOut; dIdx <= endDayOut; dIdx++) {
+            const dd = dayDataMap[dIdx];
+            if (dd && dd.kind === 'STATUS') {
+              orphanEnd = Math.min(orphanEnd, dIdx > startDayOut ? dIdx : end1);
+              break;
+            }
+          }
+
+          if (orphanEnd > end1 + 0.002) {
+            const rhrPairId = 'rhr_orphan_out_' + s.cellIdx + '_' + s.slotIdx;
+            s.rhrPairId = rhrPairId;
+            s.rhrSide = 'left';
+            intervals.push({
+              startC: end1,
+              endC: orphanEnd,
+              kind: 'rhr',
+              place: fsNorm,
+              midC: (end1 + orphanEnd) / 2,
+              rhrPairId,
+              orphan: true,
+              endQMarkC: orphanEnd
+            });
+          }
         }
 
         // 2) Tournée retour avec RHR sans tournée aller correspondante :
@@ -7531,21 +7561,34 @@
             }
           }
 
-          const rhrPairIdIn = 'rhr_orphan_in_' + s.cellIdx + '_' + s.slotIdx;
-          if (!s.rhrPairId) {
-            s.rhrPairId = rhrPairIdIn;
-            s.rhrSide = 'right';
+          // Bloquer le trait bleu clair RHR orphelin à la bordure de toute case en statut (CA, RP, RF, etc.)
+          const endDayIn = Math.floor(start1);
+          const startDayIn = Math.floor(orphanStart);
+          for (let dIdx = endDayIn; dIdx >= startDayIn; dIdx--) {
+            const dd = dayDataMap[dIdx];
+            if (dd && dd.kind === 'STATUS') {
+              orphanStart = Math.max(orphanStart, dIdx < endDayIn ? (dIdx + 1) : start1);
+              break;
+            }
           }
-          intervals.push({
-            startC: orphanStart,
-            endC: start1,
-            kind: 'rhr',
-            place: psNorm,
-            midC: (orphanStart + start1) / 2,
-            rhrPairId: rhrPairIdIn,
-            orphan: true,
-            startQMarkC: orphanStart
-          });
+
+          if (start1 > orphanStart + 0.002) {
+            const rhrPairIdIn = 'rhr_orphan_in_' + s.cellIdx + '_' + s.slotIdx;
+            if (!s.rhrPairId) {
+              s.rhrPairId = rhrPairIdIn;
+              s.rhrSide = 'right';
+            }
+            intervals.push({
+              startC: orphanStart,
+              endC: start1,
+              kind: 'rhr',
+              place: psNorm,
+              midC: (orphanStart + start1) / 2,
+              rhrPairId: rhrPairIdIn,
+              orphan: true,
+              startQMarkC: orphanStart
+            });
+          }
         }
       }
     });
@@ -7661,7 +7704,7 @@
         if (prevT) rhrPlacesDay.push(prevT.fsPlace.trim().toUpperCase());
       }
 
-      if (data.kind === 'STATUS' && !cellWorkSegs.length && !cellRhrSegs.length) {
+      if (data.kind === 'STATUS' && !cellWorkSegs.length) {
         const stWrap = document.createElement('div');
         stWrap.className = 'mo-status-wrap';
         const sp = document.createElement('span');
@@ -7696,44 +7739,7 @@
           }
         }
         sp.textContent = displayStatusText;
-        if (isTrackedRh) {
-          let spLongFired = false;
-          let spTimer = null;
-          let spStartX = 0, spStartY = 0, spMoved = false;
-          const clearSpTimer = () => { if (spTimer) { clearTimeout(spTimer); spTimer = null; } };
-          sp.addEventListener('pointerdown', (ev) => {
-            if (ev.button === 2) return;
-            ev.stopPropagation();
-            spLongFired = false;
-            spMoved = false;
-            spStartX = ev.clientX;
-            spStartY = ev.clientY;
-            spTimer = setTimeout(() => {
-              if (!spMoved) {
-                spLongFired = true;
-                if (navigator.vibrate) navigator.vibrate(25);
-                openAdminModal(k);
-              }
-            }, 450);
-          });
-          sp.addEventListener('pointermove', (ev) => {
-            if (Math.abs(ev.clientX - spStartX) > 10 || Math.abs(ev.clientY - spStartY) > 10) {
-              spMoved = true;
-              clearSpTimer();
-            }
-          });
-          sp.addEventListener('pointerup', (ev) => {
-            ev.stopPropagation();
-            clearSpTimer();
-          });
-          sp.addEventListener('pointercancel', clearSpTimer);
-          sp.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (spLongFired || (Date.now() - lastSwipeTime < 300)) return;
-            openRhStatusInfoModal(effectiveStatusCode, k);
-          });
-        }
+        // Clic court sur la pastille : remonte à la case pour ouvrir la fenêtre d'action (compteurs dans 📊)
         stWrap.appendChild(sp);
         cell.appendChild(stWrap);
       } else if (cellWorkSegs.length || cellRhrSegs.length || todayShifts.length) {
@@ -7816,36 +7822,29 @@
       }
 
       {
-        let moPressTimer = null;
         let moStartX = 0, moStartY = 0, moMoved = false;
-        const clearMoTimer = () => { if (moPressTimer) { clearTimeout(moPressTimer); moPressTimer = null; } };
 
         cell.addEventListener('pointerdown', (e) => {
           if (e.button === 2) return;
-          if (e.target && e.target.closest && (e.target.closest('.mo-tour-lbl') || e.target.closest('.mo-note-badge') || e.target.closest('.is-monday-share') || e.target.closest('.mo-status-pill.is-clickable') || e.target.closest('.mo-rh-warn'))) return;
           moMoved = false;
           moStartX = e.clientX;
           moStartY = e.clientY;
-          moPressTimer = setTimeout(() => {
-            if (!moMoved) {
-              if (navigator.vibrate) navigator.vibrate(25);
-              openAdminModal(k);
-            }
-          }, 450);
         });
 
         cell.addEventListener('pointermove', (e) => {
           if (Math.abs(e.clientX - moStartX) > 10 || Math.abs(e.clientY - moStartY) > 10) {
             moMoved = true;
-            clearMoTimer();
           }
         });
 
-        cell.addEventListener('pointerup', clearMoTimer);
-        cell.addEventListener('pointercancel', clearMoTimer);
+        cell.addEventListener('click', (e) => {
+          if (moMoved || (Date.now() - lastSwipeTime < 300)) return;
+          if (e.target && e.target.closest && (e.target.closest('.mo-tour-lbl') || e.target.closest('.mo-note-badge') || e.target.closest('.is-monday-share') || e.target.closest('.mo-rh-warn'))) return;
+          openAdminModal(k);
+        });
+
         cell.addEventListener('contextmenu', (e) => {
           e.preventDefault();
-          clearMoTimer();
           openAdminModal(k);
         });
       }
@@ -8410,6 +8409,7 @@
       removedCode = (removedTour && removedTour.code) ? removedTour.code : '';
       list.splice(delIdx, 1);
     }
+    savePrevDayState(key);
     if (list.length > 0) {
       state.overrides[key] = { kind: 'TOURS', tours: list };
     } else {
@@ -8731,6 +8731,133 @@
   let adminModalLockUntil = 0;
   let adminModalLockTimer = null;
 
+  // Protection anti-clic fantôme globale : à chaque ouverture/fermeture de fenêtre,
+  // bloque les clics pendant 600 ms (avec suivi fiable par pointerId et sécurité anti-blocage).
+  const uiActivePointerIds = new Set();
+  let uiClickGuardUntil = 0;
+  let uiWaitFingerLift = false;
+  let uiWaitSafetyTimer = null;
+
+  function triggerUiClickLatencyGuard(ms) {
+    const dur = ms || 600;
+    uiClickGuardUntil = Math.max(uiClickGuardUntil, Date.now() + dur);
+    if (uiActivePointerIds.size > 0) {
+      uiWaitFingerLift = true;
+      if (uiWaitSafetyTimer) clearTimeout(uiWaitSafetyTimer);
+      uiWaitSafetyTimer = setTimeout(() => {
+        uiActivePointerIds.clear();
+        uiWaitFingerLift = false;
+        uiWaitSafetyTimer = null;
+      }, 1200);
+    }
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e && e.pointerId !== undefined) uiActivePointerIds.add(e.pointerId);
+  }, true);
+
+  const onUiPointerEnd = (e) => {
+    if (e && e.pointerId !== undefined) uiActivePointerIds.delete(e.pointerId);
+    else uiActivePointerIds.clear();
+    if (uiActivePointerIds.size === 0 && uiWaitFingerLift) {
+      uiWaitFingerLift = false;
+      if (uiWaitSafetyTimer) { clearTimeout(uiWaitSafetyTimer); uiWaitSafetyTimer = null; }
+      uiClickGuardUntil = Math.max(uiClickGuardUntil, Date.now() + 300);
+    }
+  };
+  document.addEventListener('pointerup', onUiPointerEnd, true);
+  document.addEventListener('pointercancel', onUiPointerEnd, true);
+  window.addEventListener('blur', () => {
+    uiActivePointerIds.clear();
+    uiWaitFingerLift = false;
+    if (uiWaitSafetyTimer) { clearTimeout(uiWaitSafetyTimer); uiWaitSafetyTimer = null; }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (uiWaitFingerLift || Date.now() < uiClickGuardUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    }
+  }, true);
+
+  // Observer toutes les fenêtres modales pour activer la latence automatiquement à l'ouverture et à la fermeture
+  (function observeAllModalsForLatency() {
+    if (typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver((muts) => {
+      for (let i = 0; i < muts.length; i++) {
+        const m = muts[i];
+        if (m.type === 'attributes' && m.attributeName === 'class') {
+          const wasOpen = /\bopen\b/.test(m.oldValue || '');
+          const isOpen = m.target.classList.contains('open');
+          if (wasOpen !== isOpen) {
+            triggerUiClickLatencyGuard(isOpen ? 600 : 450);
+          }
+        }
+      }
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+      obs.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    });
+  })();
+
+  function describeCycleEntryShort(entry) {
+    const nd = normalizeDayData(entry);
+    if (!nd || nd.kind === 'EMPTY') return 'Vide';
+    if (nd.kind === 'STATUS') return nd.code || 'Statut';
+    if (nd.kind === 'TOURS' && Array.isArray(nd.tours)) {
+      const codes = nd.tours.filter(Boolean).map(t => t.code || 'Tournée');
+      return codes.length ? codes.join(' + ') : 'Vide';
+    }
+    return 'Roulement';
+  }
+
+  function savePrevDayState(dateKey) {
+    if (!dateKey) return;
+    if (!state.prevDayStates || typeof state.prevDayStates !== 'object') state.prevDayStates = {};
+    const hadOverride = !!(state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, dateKey));
+    const overrideVal = hadOverride ? deepClone(state.overrides[dateKey]) : null;
+    const snapshot = deepClone(getDayData(fromKey(dateKey)));
+    state.prevDayStates[dateKey] = { hadOverride, overrideVal, snapshot };
+  }
+
+  function getRestorableInfoForDay(key) {
+    if (!key) return null;
+    const dt = fromKey(key);
+    const curCanon = canonicalizeDayForCompare(getDayData(dt));
+    const prev = state.prevDayStates && state.prevDayStates[key];
+    if (prev && prev.snapshot) {
+      const prevCanon = canonicalizeDayForCompare(prev.snapshot);
+      if (prevCanon !== curCanon) {
+        return { mode: 'prev', label: describeCycleEntryShort(prev.snapshot), prev };
+      }
+    }
+    const hasOverride = !!(state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, key));
+    if (hasOverride && isDayModifiedFromCycle(dt)) {
+      return { mode: 'cycle', label: describeCycleEntryShort(getCycleEntry(dt)) };
+    }
+    return null;
+  }
+
+  function updateAdminRestoreCycleBtn(key) {
+    const btn = document.getElementById('btnAdminRestoreCycle');
+    if (!btn) return;
+    const info = getRestorableInfoForDay(key);
+    if (info) {
+      btn.style.display = 'block';
+      btn.textContent = `↩ Rétablir (${info.label})`;
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function closeAllAdminAndReturnMonth() {
+    if (trainPickerModal) trainPickerModal.classList.remove('open');
+    if (adminModal) adminModal.classList.remove('open');
+    triggerUiClickLatencyGuard(450);
+    if (currentViewMode !== 'month') setViewMode('month', focusDate);
+  }
+
   function openAdminModal(key) {
     currentAdminKey = key;
     document.getElementById('adminModalTitle').textContent = formatDateFR(key);
@@ -8740,22 +8867,22 @@
     const ddiDrawer = document.getElementById('adminDdiDrawer');
     if (ddiDrawer) ddiDrawer.classList.remove('open');
     applyFeatureFlags();
-    updateAdminUndoBar();
+    updateAdminRestoreCycleBtn(key);
     renderAdminRemoveRow(key);
-    if (isFeatureEnabled('rhCounters') || isFeatureEnabled('rgEst')) refreshAdminBalances(key);
     if (isFeatureEnabled('notes')) {
       renderAdminSavedNotes(key);
     } else if (adminSavedNotesSection) {
       adminSavedNotesSection.style.display = 'none';
     }
 
-    adminModalLockUntil = Date.now() + 500;
+    triggerUiClickLatencyGuard(600);
+    adminModalLockUntil = Date.now() + 600;
     adminModal.classList.add('is-locked');
     if (adminModalLockTimer) clearTimeout(adminModalLockTimer);
     adminModalLockTimer = setTimeout(() => {
       adminModal.classList.remove('is-locked');
       adminModalLockTimer = null;
-    }, 500);
+    }, 600);
 
     adminModal.classList.add('open');
   }
@@ -8777,17 +8904,64 @@
     showToast('Ajouté aux éléments enregistrés');
   });
 
+  function isRestOrLeaveStatus(code) {
+    if (!code) return false;
+    return ['CA', 'RP', 'RG', 'RM', 'AH', 'CET', 'JFC1', 'JFC2'].includes(code) || isRfStatusCode(code);
+  }
+
+  function isTourOvernightEndingNextDay(t) {
+    if (!t) return false;
+    if (t.overnight) return true;
+    const psM = timeToMinutes(t.psTime);
+    const fsM = timeToMinutes(t.fsTime);
+    return (psM !== null && fsM !== null && fsM < psM);
+  }
+
   function applyStatusToAdminDay(dateKey, statusCode, customToast) {
     recordLastDayAction(dateKey, `${statusCode} posé`);
     const prevDayData = getDayData(fromKey(dateKey));
     if (prevDayData && prevDayData.kind === 'TOURS' && Array.isArray(prevDayData.tours)) {
       prevDayData.tours.forEach(t => { if (t) recordDeletedRhrRef(dateKey, t); });
     }
+
+    // Si on pose un statut de repos/congé (CA, RP, RG, RF, RM, AH, CET, JFC) le lendemain
+    // d'une tournée qui finit après minuit, on supprime cette tournée de la veille (J-1).
+    let removedNightCodes = [];
+    if (isRestOrLeaveStatus(statusCode)) {
+      const yestKey = toKey(addDays(fromKey(dateKey), -1));
+      const yestData = getDayData(fromKey(yestKey));
+      if (yestData && yestData.kind === 'TOURS' && Array.isArray(yestData.tours)) {
+        const validTours = yestData.tours.filter(Boolean);
+        const overnightTours = validTours.filter(isTourOvernightEndingNextDay);
+        if (overnightTours.length > 0) {
+          savePrevDayState(yestKey);
+          if (lastDayAction) {
+            const hadYestOv = !!(state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, yestKey));
+            lastDayAction.extraUndo = {
+              dateKey: yestKey,
+              hadPrev: hadYestOv,
+              prevVal: hadYestOv ? deepClone(state.overrides[yestKey]) : null
+            };
+          }
+          overnightTours.forEach(t => {
+            recordDeletedRhrRef(yestKey, t);
+            if (t.code) removedNightCodes.push(t.code);
+          });
+          const remainingTours = validTours.filter(t => !isTourOvernightEndingNextDay(t));
+          state.overrides[yestKey] = remainingTours.length
+            ? { kind: 'TOURS', tours: deepClone(remainingTours) }
+            : { kind: 'EMPTY' };
+        }
+      }
+    }
+
     state.overrides[dateKey] = { kind: 'STATUS', code: statusCode };
     saveState();
     refreshDateAndNext(dateKey);
-    adminModal.classList.remove('open');
-    showToast(`${customToast || (statusCode + ' posé')} (${formatDateShortFR(dateKey).slice(0, 5)})`, { undo: true });
+    closeAllAdminAndReturnMonth();
+    const baseMsg = customToast || (statusCode + ' posé');
+    const extraMsg = removedNightCodes.length ? ` • ${removedNightCodes.join('+')} (veille) retirée` : '';
+    showToast(`${baseMsg} (${formatDateShortFR(dateKey).slice(0, 5)})${extraMsg}`, { undo: true });
   }
 
   function openRfPickerModal(dateKey) {
@@ -8854,7 +9028,8 @@
   }
 
   adminModal.querySelectorAll('[data-admin]').forEach(btn => {
-    bindProtectedLongPress(btn, () => {
+    btn.addEventListener('click', () => {
+      if (Date.now() < adminModalLockUntil) return;
       if (!currentAdminKey) return;
       const code = btn.dataset.admin;
       if (code === 'RF') {
@@ -8868,12 +9043,32 @@
         return;
       }
       applyStatusToAdminDay(currentAdminKey, code);
-    }, 'Appui long pour poser');
+    });
   });
 
-  bindProtectedLongPress(document.getElementById('btnAdminUndoLast'), () => {
-    undoLastDayAction();
-  }, 'Appui long pour annuler la dernière opération');
+  const btnAdminRestoreCycleEl = document.getElementById('btnAdminRestoreCycle');
+  if (btnAdminRestoreCycleEl) {
+    btnAdminRestoreCycleEl.addEventListener('click', () => {
+      if (Date.now() < adminModalLockUntil) return;
+      if (!currentAdminKey) return;
+      const key = currentAdminKey;
+      const info = getRestorableInfoForDay(key);
+      if (!info) return;
+      if (!state.overrides) state.overrides = {};
+      if (info.mode === 'prev' && info.prev) {
+        if (info.prev.hadOverride) state.overrides[key] = deepClone(info.prev.overrideVal);
+        else delete state.overrides[key];
+        if (state.prevDayStates) delete state.prevDayStates[key];
+      } else {
+        delete state.overrides[key];
+        if (state.prevDayStates) delete state.prevDayStates[key];
+      }
+      saveState();
+      refreshDateAndNext(key);
+      closeAllAdminAndReturnMonth();
+      showToast(`Rétabli : ${info.label} (${formatDateShortFR(key).slice(0, 5)})`);
+    });
+  }
 
   document.getElementById('btnAdminCreateTour').addEventListener('click', () => {
     if (Date.now() < adminModalLockUntil) return;
@@ -8926,10 +9121,11 @@
 
     const applyTourToAdminDay = (tourObj, grilleName) => {
       if (!currentAdminKey || !tourObj) return;
+      savePrevDayState(currentAdminKey);
       state.overrides[currentAdminKey] = { kind: 'TOURS', tours: [deepClone(tourObj)] };
       saveState();
       refreshDateAndNext(currentAdminKey);
-      adminModal.classList.remove('open');
+      closeAllAdminAndReturnMonth();
       codeInp.value = '';
       showToast(`Tournée ${tourObj.code} (${grilleName}) posée`);
     };
@@ -9857,6 +10053,7 @@
     if (!currentEditKey) return;
     commitCurrentDayTourFields();
 
+    savePrevDayState(currentEditKey);
     state.overrides[currentEditKey] = { kind: 'TOURS', tours: deepClone(draftDayTours) };
 
     if (document.getElementById('edSaveFac').checked) {
@@ -11604,6 +11801,7 @@
           state.grilles = parsed.grilles;
           state.anchors = Array.isArray(parsed.anchors) ? parsed.anchors : [];
           state.overrides = parsed.overrides || {};
+          state.prevDayStates = (parsed.prevDayStates && typeof parsed.prevDayStates === 'object') ? parsed.prevDayStates : {};
           state.savedFacs = parsed.savedFacs || {};
           state.notes = parsed.notes || {};
           state.rhrDeletedRefs = Array.isArray(parsed.rhrDeletedRefs) ? parsed.rhrDeletedRefs : [];
@@ -11658,21 +11856,14 @@
 
   function recordLastDayAction(dateKey, label) {
     if (!dateKey) return;
+    savePrevDayState(dateKey);
     const hadPrev = !!(state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, dateKey));
     const prevVal = hadPrev ? deepClone(state.overrides[dateKey]) : null;
     lastDayAction = { dateKey, hadPrev, prevVal, label: label || 'Modification' };
-    updateAdminUndoBar();
   }
 
   function updateAdminUndoBar() {
-    const btn = document.getElementById('btnAdminUndoLast');
-    if (!btn) return;
-    if (lastDayAction && lastDayAction.dateKey) {
-      btn.style.display = 'block';
-      btn.textContent = `↩ Annuler : ${lastDayAction.label} (${formatDateShortFR(lastDayAction.dateKey).slice(0, 5)}) — appui long`;
-    } else {
-      btn.style.display = 'none';
-    }
+    // Barre globale supprimée en V1.7 au profit de la tuile « ↩ Rétablir (...) » par journée
   }
 
   function undoLastDayAction() {
@@ -11682,6 +11873,10 @@
     if (!state.overrides) state.overrides = {};
     if (act.hadPrev) state.overrides[act.dateKey] = deepClone(act.prevVal);
     else delete state.overrides[act.dateKey];
+    if (act.extraUndo && act.extraUndo.dateKey) {
+      if (act.extraUndo.hadPrev) state.overrides[act.extraUndo.dateKey] = deepClone(act.extraUndo.prevVal);
+      else delete state.overrides[act.extraUndo.dateKey];
+    }
     saveState();
     refreshDateAndNext(act.dateKey);
     updateAdminUndoBar();
@@ -13437,7 +13632,8 @@
       btn.title = `Retirer ${it.label}`;
       btn.innerHTML = `<span class="rem-lbl">${escapeAttr(it.label)}</span>` +
         `<svg class="rem-slash-svg" viewBox="0 0 100 56" preserveAspectRatio="none"><line x1="97" y1="53" x2="3" y2="3" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/></svg>`;
-      bindProtectedLongPress(btn, () => {
+      btn.addEventListener('click', () => {
+        if (Date.now() < adminModalLockUntil) return;
         recordLastDayAction(key, `${it.label} retiré`);
         if (it.kind === 'STATUS') {
           state.overrides[key] = { kind: 'EMPTY' };
@@ -13451,10 +13647,9 @@
         }
         saveState();
         refreshDateAndNext(key);
-        renderAdminRemoveRow(key);
-        if (isFeatureEnabled('rhCounters') || isFeatureEnabled('rgEst')) refreshAdminBalances(key);
+        closeAllAdminAndReturnMonth();
         showToast(`${it.label} retiré (${formatDateShortFR(key).slice(0, 5)})`, { undo: true });
-      }, 'Appui long pour retirer');
+      });
       row.appendChild(btn);
     });
   }
@@ -13487,29 +13682,19 @@
     setBalBtn('JFC', jfc.remaining);
     setBalBtn('RG', rg.remaining + (rg.soonExpiringCount > 0 ? ` ⏳${rg.soonExpiringCount}` : ''));
 
-    const cetBalEl = document.getElementById('btnAdminCetBal');
-    if (cetBalEl) {
-      cetBalEl.textContent = `Courant : ${cetInfo.currentBalance} j`;
-      cetBalEl.classList.toggle('is-neg', cetInfo.currentBalance < 0);
-    }
-
-    const rgEstBal = document.getElementById('btnAdminRgEstBal');
-    if (rgEstBal) {
-      rgEstBal.textContent = rgEst.triggeredDays > 0
-        ? `~${rgEst.triggeredDays} j · ${formatMinsHHMM(rgEst.pot)}`
-        : `~${formatMinsHHMM(rgEst.pot)}`;
-    }
+    // Option A : les soldes et ~RG sont consultés dans la tuile 📊 en haut
   }
 
   // ----- BOUTON JFC AUTOMATIQUE (1 clic : JFC1 puis JFC2) -----
   const btnAdminJfcAuto = document.getElementById('btnAdminJfcAuto');
   if (btnAdminJfcAuto) {
-    bindProtectedLongPress(btnAdminJfcAuto, () => {
+    btnAdminJfcAuto.addEventListener('click', () => {
+      if (Date.now() < adminModalLockUntil) return;
       if (!currentAdminKey) return;
       const year = Number(currentAdminKey.slice(0, 4));
       const jfcInfo = computeJfcInfo(year);
       applyStatusToAdminDay(currentAdminKey, jfcInfo.nextCode);
-    }, 'Appui long pour poser');
+    });
   }
 
   // ----- TIROIR D / d / i -----
@@ -13519,34 +13704,7 @@
     if (dr) dr.classList.toggle('open');
   }
   const btnAdminDdiToggle = document.getElementById('btnAdminDdiToggle');
-  const btnAdminDdiSub = document.getElementById('btnAdminDdiSub');
   if (btnAdminDdiToggle) btnAdminDdiToggle.addEventListener('click', toggleAdminDdiDrawer);
-  if (btnAdminDdiSub) btnAdminDdiSub.addEventListener('click', toggleAdminDdiDrawer);
-
-  // ----- CLIC SUR LES SOLDES (ZONE BASSE DES CASES) -> RÉGLAGE COMPTEUR -----
-  adminModal.querySelectorAll('[data-bal]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (Date.now() < adminModalLockUntil) return;
-      const code = btn.dataset.bal;
-      const year = currentAdminKey ? Number(currentAdminKey.slice(0, 4)) : Number(TODAY_KEY.slice(0, 4));
-      openRhCounterAdjustModal(code, year, null);
-    });
-  });
-
-  // ----- CLIC SUR CASE SEMI-TRANSPARENTE ~RG -----
-  const btnAdminRgEstMain = document.getElementById('btnAdminRgEstMain');
-  const btnAdminRgEstBal = document.getElementById('btnAdminRgEstBal');
-  const openRgEstFromAdmin = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (Date.now() < adminModalLockUntil) return;
-    const year = currentAdminKey ? Number(currentAdminKey.slice(0, 4)) : Number(TODAY_KEY.slice(0, 4));
-    openRgEstModal(year);
-  };
-  if (btnAdminRgEstMain) btnAdminRgEstMain.addEventListener('click', openRgEstFromAdmin);
-  if (btnAdminRgEstBal) btnAdminRgEstBal.addEventListener('click', openRgEstFromAdmin);
 
   // ----- MODALE COMPTEUR / RÉGLAGE (CLIC COURT PASTILLE OU CLIC SOLDE) -----
   const rhCounterModal = document.getElementById('rhCounterModal');
@@ -14721,12 +14879,13 @@
 
   (function bindCetAdminTile() {
     const poseBtn = document.getElementById('btnAdminCetPose');
-    const balBtn = document.getElementById('btnAdminCetBal');
+    const balBtn = null;
     if (poseBtn) {
-      bindProtectedLongPress(poseBtn, () => {
+      poseBtn.addEventListener('click', () => {
+        if (Date.now() < adminModalLockUntil) return;
         if (!currentAdminKey) return;
         applyStatusToAdminDay(currentAdminKey, 'CET');
-      }, 'Appui long pour poser');
+      });
     }
     if (balBtn) {
       balBtn.addEventListener('click', (e) => {
@@ -16127,12 +16286,8 @@
         el.style.display = f.rhCounters ? '' : 'none';
       });
     }
-    const cetRow = document.getElementById('btnAdminCetRow');
-    if (cetRow) cetRow.style.display = f.rhCounters ? '' : 'none';
-
-    // 5. Tuile ~RG dans la modale d'appui long
-    const rgEstTile = document.getElementById('btnAdminRgEstTile');
-    if (rgEstTile) rgEstTile.style.display = f.rgEst ? '' : 'none';
+    const cetTile = document.getElementById('btnAdminCetTile');
+    if (cetTile) cetTile.style.display = f.rhCounters ? '' : 'none';
 
     // 6. Bloc RDV perso / Notes dans la modale d'appui long
     const memoBox = document.getElementById('adminMemoBox');
