@@ -3521,6 +3521,74 @@
     color: #fef08a;
   }
 
+
+  /* === V1.10 : KILOMÉTRAGE & BOUTON BUG / IDÉE === */
+  .rh-sum-card.is-km {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    cursor: default;
+  }
+  .rh-sum-card.is-km:active {
+    transform: none;
+    filter: none;
+  }
+  .km-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .km-stat-box {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .km-stat-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    color: #166534;
+    text-transform: uppercase;
+  }
+  .km-stat-val {
+    font-size: 14px;
+    font-weight: 900;
+    color: #14532d;
+    margin-top: 2px;
+  }
+  body.dark-mode .rh-sum-card.is-km {
+    background: #052e16;
+    border-color: #15803d;
+  }
+  body.dark-mode .km-stat-box {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: #166534;
+  }
+  body.dark-mode .km-stat-lbl {
+    color: #86efac;
+  }
+  body.dark-mode .km-stat-val {
+    color: #dcfce7;
+  }
+  .btn-feedback-inline {
+    background: transparent;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .btn-feedback-inline:active {
+    background: #f1f5f9;
+  }
+  body.dark-mode .btn-feedback-inline {
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+
 </style>
 </head>
 <body>
@@ -4006,6 +4074,8 @@
           </div>
         </details>
         </div>
+
+        <button type="button" class="btn btn-secondary" id="btnSendFeedbackMain" style="margin-top:4px;">💬 Signaler un bug / Proposer une idée</button>
       </div>
 
       <!-- ONGLET 2 : MES GRILLES DE ROULEMENT -->
@@ -4174,12 +4244,15 @@
 
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.9</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.11</div>
       </div>
     </div>
 
-    <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.9</span>
+    <div class="modal-footer" style="justify-content:space-between; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.11</span>
+        <button type="button" class="btn-feedback-inline" id="btnSendFeedbackFooter">💬 Bug / Idée</button>
+      </div>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -4523,6 +4596,11 @@
       <div class="rh-section-card">
         <div class="field-label">2. Via bs final (à reporter sur le BS)</div>
         <input type="text" id="viaBsInLabel" autocomplete="off" placeholder="Ex: BS12">
+      </div>
+
+      <div class="rh-section-card">
+        <div class="field-label">3. Distance (km) — facultatif</div>
+        <input type="number" id="viaBsInKm" min="0" max="9999" step="0.1" inputmode="decimal" placeholder="Ex: 185 (laisser vide si non souhaité)">
       </div>
     </div>
     <div class="modal-footer">
@@ -4946,7 +5024,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.9';
+  const APP_VERSION = 'V1.11';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5105,6 +5183,7 @@
       rhrDeletedRefs: [],
       viaBs: [],
       viaBsNoRoute: [],
+      viaBsNoRouteKm: {},
       viaBsHideNoRoute: true,
       features: makeDefaultFeatures(),
       rh: makeDefaultRhState()
@@ -5127,6 +5206,7 @@
             rhrDeletedRefs: Array.isArray(parsed.rhrDeletedRefs) ? parsed.rhrDeletedRefs : [],
             viaBs: Array.isArray(parsed.viaBs) ? parsed.viaBs : [],
             viaBsNoRoute: Array.isArray(parsed.viaBsNoRoute) ? parsed.viaBsNoRoute : [],
+            viaBsNoRouteKm: (parsed.viaBsNoRouteKm && typeof parsed.viaBsNoRouteKm === 'object') ? parsed.viaBsNoRouteKm : {},
             viaBsHideNoRoute: parsed.viaBsHideNoRoute !== false,
             features: normalizeFeatures(parsed.features),
             rh: normalizeRhState(parsed.rh)
@@ -5360,6 +5440,39 @@
     return ensureViaBsNoRouteList().includes(rk);
   }
 
+  function parseOptionalKm(raw) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    const n = Number(String(raw).replace(',', '.').trim());
+    if (!isFinite(n) || n <= 0) return null;
+    return Math.round(n * 10) / 10;
+  }
+
+  function formatKmVal(km) {
+    const n = parseOptionalKm(km);
+    if (n === null) return '';
+    return Number.isInteger(n) ? `${n.toLocaleString('fr-FR')} km` : `${n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  }
+
+  function ensureViaBsNoRouteKmMap() {
+    if (!state.viaBsNoRouteKm || typeof state.viaBsNoRouteKm !== 'object') state.viaBsNoRouteKm = {};
+    return state.viaBsNoRouteKm;
+  }
+
+  function getRouteNoViaBsKm(orig, dest) {
+    const rk = makeViaBsRouteKey(orig, dest);
+    if (!rk) return null;
+    return parseOptionalKm(ensureViaBsNoRouteKmMap()[rk]);
+  }
+
+  function setRouteNoViaBsKm(orig, dest, kmVal) {
+    const rk = makeViaBsRouteKey(orig, dest);
+    if (!rk) return;
+    const map = ensureViaBsNoRouteKmMap();
+    const parsed = parseOptionalKm(kmVal);
+    if (parsed !== null) map[rk] = parsed;
+    else delete map[rk];
+  }
+
   function setRouteNoViaBs(orig, dest, flag) {
     const rk = makeViaBsRouteKey(orig, dest);
     if (!rk) return;
@@ -5369,6 +5482,28 @@
     } else {
       state.viaBsNoRoute = arr.filter(x => x !== rk);
     }
+  }
+
+  function getEffectiveTrainKm(stepObj) {
+    if (!stepObj || stepObj.type !== 'TRAIN') return null;
+    const direct = parseOptionalKm(stepObj.km);
+    if (direct !== null) return direct;
+    const orig = normalizeStationCode(stepObj.orig);
+    const dest = normalizeStationCode(stepObj.dest);
+    if (!orig || !dest) return null;
+    const vLbl = String(stepObj.viaBs || '').trim();
+    if (vLbl) {
+      const matches = getViaBsForRoute(orig, dest);
+      const found = matches.find(m => String(m.label || '').trim().toUpperCase() === vLbl.toUpperCase());
+      if (found) {
+        const mKm = parseOptionalKm(found.km);
+        if (mKm !== null) return mKm;
+      }
+    }
+    if (isRouteMarkedNoViaBs(orig, dest)) {
+      return getRouteNoViaBsKm(orig, dest);
+    }
+    return null;
   }
 
   function getViaBsForRoute(orig, dest) {
@@ -5608,14 +5743,19 @@
 
         const isTemplateView = !!(detailCtx && (detailCtx.mode === 'catalog' || detailCtx.mode === 'fac'));
         const curViaBsCheck = String(st.viaBs || '').trim();
-        const hideNoViaOnTrain = isViaBsHideNoRouteEnabled() && !curViaBsCheck && isRouteMarkedNoViaBs(st.orig, st.dest) && getViaBsForRoute(st.orig, st.dest).length === 0;
+        const effKmCheck = getEffectiveTrainKm(st);
+        const hideNoViaOnTrain = isViaBsHideNoRouteEnabled() && !curViaBsCheck && effKmCheck === null && isRouteMarkedNoViaBs(st.orig, st.dest) && getViaBsForRoute(st.orig, st.dest).length === 0;
         if (isFeatureEnabled('viaBs') && !isTemplateView && detailCtx && detailCtx.key && !hideNoViaOnTrain) {
           const viaBtn = document.createElement('button');
           viaBtn.type = 'button';
           const curViaBs = String(st.viaBs || '').trim();
-          viaBtn.className = 'viabs-trigger' + (curViaBs ? ' has-value' : '');
-          viaBtn.textContent = curViaBs ? `(${curViaBs})` : '(via bs)';
-          viaBtn.title = curViaBs ? `Via bs : ${curViaBs} (toucher pour modifier)` : 'Choisir ou créer un via bs';
+          const kmTxt = effKmCheck !== null ? formatKmVal(effKmCheck) : '';
+          viaBtn.className = 'viabs-trigger' + ((curViaBs || kmTxt) ? ' has-value' : '');
+          if (curViaBs && kmTxt) viaBtn.textContent = `(${curViaBs} · ${kmTxt})`;
+          else if (curViaBs) viaBtn.textContent = `(${curViaBs})`;
+          else if (kmTxt) viaBtn.textContent = `(${kmTxt})`;
+          else viaBtn.textContent = '(via bs)';
+          viaBtn.title = curViaBs ? `Via bs : ${curViaBs}${kmTxt ? ' • ' + kmTxt : ''} (toucher pour modifier)` : (kmTxt ? `Distance : ${kmTxt} (toucher pour modifier)` : 'Choisir ou créer un via bs / km');
           viaBtn.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
           viaBtn.addEventListener('click', (ev) => {
             ev.preventDefault();
@@ -11591,6 +11731,7 @@
           state.rhrDeletedRefs = Array.isArray(parsed.rhrDeletedRefs) ? parsed.rhrDeletedRefs : [];
           state.viaBs = Array.isArray(parsed.viaBs) ? parsed.viaBs : [];
           state.viaBsNoRoute = Array.isArray(parsed.viaBsNoRoute) ? parsed.viaBsNoRoute : [];
+          state.viaBsNoRouteKm = (parsed.viaBsNoRouteKm && typeof parsed.viaBsNoRouteKm === 'object') ? parsed.viaBsNoRouteKm : {};
           state.viaBsHideNoRoute = parsed.viaBsHideNoRoute !== false;
           state.features = normalizeFeatures(parsed.features);
           state.rh = normalizeRhState(parsed.rh);
@@ -15311,8 +15452,34 @@
   bindUppercasePlaceInput(viaBsInDest);
   bindUppercasePlaceInput(viaBsInStep);
 
-  function saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, viaBsLabel) {
+  function updateViaBsTriggerBtnDisplay(btn, viaBsLabel, kmVal) {
+    if (!btn) return;
+    const lbl = String(viaBsLabel || '').trim();
+    const kmTxt = kmVal !== null && kmVal !== undefined ? formatKmVal(kmVal) : '';
+    btn.style.display = '';
+    if (lbl && kmTxt) {
+      btn.textContent = `(${lbl} · ${kmTxt})`;
+      btn.classList.add('has-value');
+    } else if (lbl) {
+      btn.textContent = `(${lbl})`;
+      btn.classList.add('has-value');
+    } else if (kmTxt) {
+      btn.textContent = `(${kmTxt})`;
+      btn.classList.add('has-value');
+    } else {
+      btn.textContent = '(via bs)';
+      btn.classList.remove('has-value');
+    }
+  }
+
+  function saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, viaBsLabel, kmVal) {
     stepObj.viaBs = viaBsLabel || '';
+    const hasKmArg = arguments.length >= 6;
+    const parsedKm = hasKmArg ? parseOptionalKm(kmVal) : undefined;
+    if (hasKmArg) {
+      if (parsedKm !== null) stepObj.km = parsedKm;
+      else delete stepObj.km;
+    }
     if (!detailCtx || !detailCtx.key) return;
     const dayClone = JSON.parse(JSON.stringify(getDayData(fromKey(detailCtx.key))));
     if (dayClone && dayClone.kind === 'TOURS' && Array.isArray(dayClone.tours)) {
@@ -15330,10 +15497,15 @@
         }
         if (targetSt) {
           targetSt.viaBs = viaBsLabel || '';
+          if (hasKmArg) {
+            if (parsedKm !== null) targetSt.km = parsedKm;
+            else delete targetSt.km;
+          }
         }
         state.overrides[detailCtx.key] = dayClone;
         saveState();
         refreshDateAndNext(detailCtx.key);
+        if (typeof refreshRhSummaryIfOpen === 'function') refreshRhSummaryIfOpen();
       }
     }
   }
@@ -15432,6 +15604,11 @@
     }
     if (viaBsInStep) viaBsInStep.value = '';
     if (viaBsInLabel) viaBsInLabel.value = existing ? (existing.label || '') : '';
+    const viaBsInKm = document.getElementById('viaBsInKm');
+    if (viaBsInKm) {
+      const exKm = existing ? parseOptionalKm(existing.km) : null;
+      viaBsInKm.value = exKm !== null ? String(exKm) : '';
+    }
 
     draftViaBsSteps = existing && Array.isArray(existing.vias) ? [...existing.vias] : [];
     renderDraftViaBsSteps();
@@ -15472,18 +15649,17 @@
         btn.style.alignItems = 'flex-start';
         btn.style.gap = '3px';
         const chainTxt = Array.isArray(item.vias) && item.vias.length ? item.vias.join(' → ') : 'Direct';
+        const itemKm = parseOptionalKm(item.km);
+        const kmBadge = itemKm !== null ? ` • ${formatKmVal(itemKm)}` : '';
         const isCur = String(stepObj.viaBs || '').trim() === String(item.label || '').trim();
-        btn.innerHTML = `<div style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px;"><span><strong>${escapeAttr(item.label)}</strong>${isCur ? ' ✓' : ''}</span><span class="viabs-usage-badge">${Number(item.usageCount) || 0}×</span></div><div class="train-pick-sub">Via : ${escapeAttr(chainTxt)}</div>`;
+        btn.innerHTML = `<div style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px;"><span><strong>${escapeAttr(item.label)}</strong>${isCur ? ' ✓' : ''}${kmBadge ? `<span class="viabs-usage-badge" style="margin-left:5px;">${escapeAttr(formatKmVal(itemKm))}</span>` : ''}</span><span class="viabs-usage-badge">${Number(item.usageCount) || 0}×</span></div><div class="train-pick-sub">Via : ${escapeAttr(chainTxt)}</div>`;
         btn.addEventListener('click', () => {
           item.usageCount = (Number(item.usageCount) || 0) + 1;
-          saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, item.label);
-          if (triggerBtn) {
-            triggerBtn.textContent = `(${item.label})`;
-            triggerBtn.classList.add('has-value');
-          }
+          saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, item.label, itemKm);
+          updateViaBsTriggerBtnDisplay(triggerBtn, item.label, itemKm);
           renderViaBsTabList();
           if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
-          showToast(`Via bs (${item.label}) appliqué`);
+          showToast(`Via bs (${item.label}) appliqué${kmBadge}`);
         });
         listWrap.appendChild(btn);
       });
@@ -15510,41 +15686,117 @@
     const isMarkedNoVia = isRouteMarkedNoViaBs(orig, dest);
     const hideNoViaOpt = isViaBsHideNoRouteEnabled() && matches.length > 0 && !isMarkedNoVia;
     if (!hideNoViaOpt) {
+      const noViaCard = document.createElement('div');
+      noViaCard.className = 'rh-section-card';
+      noViaCard.style.gap = '6px';
+
+      const noViaKmSaved = getRouteNoViaBsKm(orig, dest);
+      const curTrainKm = parseOptionalKm(stepObj.km);
+      const kmRow = document.createElement('div');
+      kmRow.style.display = 'flex';
+      kmRow.style.alignItems = 'center';
+      kmRow.style.gap = '6px';
+      const kmInp = document.createElement('input');
+      kmInp.type = 'number';
+      kmInp.min = '0';
+      kmInp.max = '9999';
+      kmInp.step = '0.1';
+      kmInp.inputMode = 'decimal';
+      kmInp.placeholder = 'Distance (km) — facultatif';
+      kmInp.style.flex = '1';
+      kmInp.style.minWidth = '0';
+      const prefillKm = curTrainKm !== null ? curTrainKm : noViaKmSaved;
+      if (prefillKm !== null) kmInp.value = String(prefillKm);
+      kmRow.appendChild(kmInp);
+
       const noViaBtn = document.createElement('button');
       noViaBtn.type = 'button';
       noViaBtn.className = 'btn btn-secondary btn-sm';
       noViaBtn.style.width = '100%';
       noViaBtn.textContent = isMarkedNoVia
-        ? `↩ Retirer « Pas de via bs » (${orig} ↔ ${dest})`
+        ? `💾 Enregistrer « Pas de via bs » / Distance (${orig} ↔ ${dest})`
         : `🚫 Pas de via bs pour ce parcours (${orig} ↔ ${dest})`;
       noViaBtn.addEventListener('click', () => {
-        if (isMarkedNoVia) {
+        const chosenKm = parseOptionalKm(kmInp.value);
+        setRouteNoViaBs(orig, dest, true);
+        if (chosenKm !== null) setRouteNoViaBsKm(orig, dest, chosenKm);
+        saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, '', chosenKm);
+        if (triggerBtn) {
+          if (isViaBsHideNoRouteEnabled() && matches.length === 0 && chosenKm === null) {
+            triggerBtn.style.display = 'none';
+          } else {
+            updateViaBsTriggerBtnDisplay(triggerBtn, '', chosenKm);
+          }
+        }
+        renderViaBsTabList();
+        if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
+        showToast(`Pas de via bs enregistré${chosenKm !== null ? ' (' + formatKmVal(chosenKm) + ')' : ''}`);
+      });
+
+      noViaCard.append(kmRow, noViaBtn);
+
+      if (isMarkedNoVia) {
+        const unmarkBtn = document.createElement('button');
+        unmarkBtn.type = 'button';
+        unmarkBtn.className = 'btn btn-danger btn-sm';
+        unmarkBtn.style.width = '100%';
+        unmarkBtn.textContent = `↩ Retirer « Pas de via bs » (${orig} ↔ ${dest})`;
+        unmarkBtn.addEventListener('click', () => {
           setRouteNoViaBs(orig, dest, false);
           saveState();
           renderViaBsTabList();
           if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
           showToast(`« Pas de via bs » retiré pour ${orig} ↔ ${dest}`);
-        } else {
-          setRouteNoViaBs(orig, dest, true);
-          if (String(stepObj.viaBs || '').trim()) {
-            saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, '');
-          } else {
-            saveState();
-          }
-          if (triggerBtn) {
-            if (isViaBsHideNoRouteEnabled() && matches.length === 0) {
-              triggerBtn.style.display = 'none';
-            } else {
-              triggerBtn.textContent = '(via bs)';
-              triggerBtn.classList.remove('has-value');
-            }
-          }
-          renderViaBsTabList();
-          if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
-          showToast(`Pas de via bs enregistré pour ${orig} ↔ ${dest}`);
+        });
+        noViaCard.appendChild(unmarkBtn);
+      }
+
+      viaBsPickerBody.appendChild(noViaCard);
+    }
+
+    // Permettre de modifier la distance (km) directement pour ce train (sans changer le Via bs)
+    if (String(stepObj.viaBs || '').trim()) {
+      const kmEditCard = document.createElement('div');
+      kmEditCard.className = 'rh-section-card';
+      kmEditCard.style.gap = '6px';
+      const lblKm = document.createElement('div');
+      lblKm.className = 'field-label';
+      lblKm.textContent = 'Distance de ce train (km) — facultatif';
+      const rowKm = document.createElement('div');
+      rowKm.style.display = 'flex';
+      rowKm.style.gap = '6px';
+      const inpKm = document.createElement('input');
+      inpKm.type = 'number';
+      inpKm.min = '0';
+      inpKm.max = '9999';
+      inpKm.step = '0.1';
+      inpKm.inputMode = 'decimal';
+      inpKm.placeholder = 'Ex: 185';
+      inpKm.style.flex = '1';
+      inpKm.style.minWidth = '0';
+      const effCurKm = getEffectiveTrainKm(stepObj);
+      if (effCurKm !== null) inpKm.value = String(effCurKm);
+      const saveKmBtn = document.createElement('button');
+      saveKmBtn.type = 'button';
+      saveKmBtn.className = 'btn btn-primary btn-sm';
+      saveKmBtn.textContent = 'OK';
+      saveKmBtn.addEventListener('click', () => {
+        const newKm = parseOptionalKm(inpKm.value);
+        const curLbl = String(stepObj.viaBs || '').trim();
+        // Mémoriser aussi sur le Via bs correspondant s'il n'en avait pas encore
+        const matchedItem = matches.find(m => String(m.label || '').trim().toUpperCase() === curLbl.toUpperCase());
+        if (matchedItem && newKm !== null && parseOptionalKm(matchedItem.km) === null) {
+          matchedItem.km = newKm;
         }
+        saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, curLbl, newKm);
+        updateViaBsTriggerBtnDisplay(triggerBtn, curLbl, newKm);
+        renderViaBsTabList();
+        if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
+        showToast(newKm !== null ? `Distance enregistrée (${formatKmVal(newKm)})` : 'Distance retirée');
       });
-      viaBsPickerBody.appendChild(noViaBtn);
+      rowKm.append(inpKm, saveKmBtn);
+      kmEditCard.append(lblKm, rowKm);
+      viaBsPickerBody.appendChild(kmEditCard);
     }
 
     if (String(stepObj.viaBs || '').trim()) {
@@ -15554,11 +15806,8 @@
       clearBtn.style.width = '100%';
       clearBtn.textContent = '✕ Retirer le Via bs de ce train';
       clearBtn.addEventListener('click', () => {
-        saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, '');
-        if (triggerBtn) {
-          triggerBtn.textContent = '(via bs)';
-          triggerBtn.classList.remove('has-value');
-        }
+        saveViaBsOnDayTrain(detailCtx, tourObj, stepObj, stepIdx, '', null);
+        updateViaBsTriggerBtnDisplay(triggerBtn, '', null);
         if (viaBsPickerModal) viaBsPickerModal.classList.remove('open');
         showToast('Via bs retiré');
       });
@@ -15579,6 +15828,8 @@
       const orig = normalizeStationCode(viaBsInOrig ? viaBsInOrig.value : '');
       const dest = normalizeStationCode(viaBsInDest ? viaBsInDest.value : '');
       const label = (viaBsInLabel ? viaBsInLabel.value : '').trim();
+      const viaBsInKmEl = document.getElementById('viaBsInKm');
+      const kmVal = parseOptionalKm(viaBsInKmEl ? viaBsInKmEl.value : '');
 
       if (!orig || !dest) {
         showToast("Renseigne l'origine et la destination");
@@ -15603,6 +15854,8 @@
           existing.routeKey = routeKey;
           existing.vias = [...draftViaBsSteps];
           existing.label = label;
+          if (kmVal !== null) existing.km = kmVal;
+          else delete existing.km;
           savedItem = existing;
         }
       }
@@ -15615,6 +15868,7 @@
           routeKey,
           vias: [...draftViaBsSteps],
           label,
+          km: kmVal,
           usageCount: (activeViaBsEditCtx && activeViaBsEditCtx.fromTrain) ? 1 : 0
         };
         list.push(savedItem);
@@ -15622,11 +15876,8 @@
 
       if (activeViaBsEditCtx && activeViaBsEditCtx.fromTrain && activeViaBsEditCtx.pickerCtx) {
         const p = activeViaBsEditCtx.pickerCtx;
-        saveViaBsOnDayTrain(p.detailCtx, p.tourObj, p.stepObj, p.stepIdx, savedItem.label);
-        if (p.triggerBtn) {
-          p.triggerBtn.textContent = `(${savedItem.label})`;
-          p.triggerBtn.classList.add('has-value');
-        }
+        saveViaBsOnDayTrain(p.detailCtx, p.tourObj, p.stepObj, p.stepIdx, savedItem.label, parseOptionalKm(savedItem.km));
+        updateViaBsTriggerBtnDisplay(p.triggerBtn, savedItem.label, parseOptionalKm(savedItem.km));
       } else {
         saveState();
       }
@@ -15703,8 +15954,9 @@
         const info = document.createElement('div');
         info.className = 'viabs-item-info';
         const chainTxt = Array.isArray(item.vias) && item.vias.length ? item.vias.join(' → ') : 'Direct';
+        const itemKmTxt = formatKmVal(item.km);
         info.innerHTML = `
-          <div class="viabs-item-label">${escapeAttr(item.label)} <span class="viabs-usage-badge">${Number(item.usageCount) || 0}×</span></div>
+          <div class="viabs-item-label">${escapeAttr(item.label)} <span class="viabs-usage-badge">${Number(item.usageCount) || 0}×</span>${itemKmTxt ? ` <span class="viabs-usage-badge">${escapeAttr(itemKmTxt)}</span>` : ''}</div>
           <div class="viabs-item-chain">Via : ${escapeAttr(chainTxt)}</div>
         `;
 
@@ -15752,23 +16004,100 @@
 
       noRoutes.slice().sort().forEach(rk => {
         const [a, b] = rk.split('__');
+        const wrap = document.createElement('div');
+        wrap.style.display = 'flex';
+        wrap.style.flexDirection = 'column';
+        wrap.style.gap = '6px';
+
         const row = document.createElement('div');
         row.className = 'viabs-item-row';
         const info = document.createElement('div');
         info.className = 'viabs-item-info';
-        info.innerHTML = `<div class="viabs-item-label" style="color:inherit;">${escapeAttr(a)} ↔ ${escapeAttr(b)}</div><div class="viabs-item-chain">Non exporté lors du partage Via bs</div>`;
+        const curNrKm = getRouteNoViaBsKm(a, b);
+        const nrKmTxt = formatKmVal(curNrKm);
+        info.innerHTML = `<div class="viabs-item-label" style="color:inherit;">${escapeAttr(a)} ↔ ${escapeAttr(b)}${nrKmTxt ? ` <span class="viabs-usage-badge">${escapeAttr(nrKmTxt)}</span>` : ''}</div><div class="viabs-item-chain">Non exporté lors du partage Via bs</div>`;
+
+        const acts = document.createElement('div');
+        acts.style.display = 'flex';
+        acts.style.gap = '4px';
+        acts.style.flexShrink = '0';
+
+        const kmBtn = document.createElement('button');
+        kmBtn.type = 'button';
+        kmBtn.className = 'btn btn-secondary btn-sm';
+        kmBtn.textContent = '✏️ km';
+        kmBtn.title = 'Ajouter ou modifier la distance (km)';
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn btn-danger btn-sm';
-        delBtn.textContent = '✕ Retirer';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Retirer « Pas de via bs »';
         delBtn.addEventListener('click', () => {
           setRouteNoViaBs(a, b, false);
           saveState();
           renderViaBsTabList();
+          if (typeof refreshRhSummaryIfOpen === 'function') refreshRhSummaryIfOpen();
           showToast(`« Pas de via bs » retiré pour ${a} ↔ ${b}`);
         });
-        row.append(info, delBtn);
-        nrCard.appendChild(row);
+
+        const kmEditBar = document.createElement('div');
+        kmEditBar.style.display = 'none';
+        kmEditBar.style.gap = '6px';
+        kmEditBar.style.alignItems = 'center';
+        kmEditBar.style.padding = '0 2px';
+
+        const kmInp = document.createElement('input');
+        kmInp.type = 'number';
+        kmInp.min = '0';
+        kmInp.max = '9999';
+        kmInp.step = '0.1';
+        kmInp.inputMode = 'decimal';
+        kmInp.placeholder = 'Distance (km) — vide pour effacer';
+        kmInp.style.flex = '1';
+        kmInp.style.minWidth = '0';
+        if (curNrKm !== null) kmInp.value = String(curNrKm);
+
+        const saveKmBtn = document.createElement('button');
+        saveKmBtn.type = 'button';
+        saveKmBtn.className = 'btn btn-primary btn-sm';
+        saveKmBtn.textContent = 'OK';
+
+        const cancelKmBtn = document.createElement('button');
+        cancelKmBtn.type = 'button';
+        cancelKmBtn.className = 'btn btn-secondary btn-sm';
+        cancelKmBtn.textContent = '✕';
+
+        const commitNrKm = () => {
+          const parsed = parseOptionalKm(kmInp.value);
+          setRouteNoViaBsKm(a, b, parsed);
+          saveState();
+          renderViaBsTabList();
+          if (typeof refreshRhSummaryIfOpen === 'function') refreshRhSummaryIfOpen();
+          showToast(parsed !== null ? `Distance enregistrée : ${a} ↔ ${b} (${formatKmVal(parsed)})` : `Distance effacée pour ${a} ↔ ${b}`);
+        };
+
+        saveKmBtn.addEventListener('click', commitNrKm);
+        kmInp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); commitNrKm(); }
+        });
+        cancelKmBtn.addEventListener('click', () => {
+          kmEditBar.style.display = 'none';
+        });
+        kmBtn.addEventListener('click', () => {
+          const opening = kmEditBar.style.display === 'none';
+          kmEditBar.style.display = opening ? 'flex' : 'none';
+          if (opening) {
+            kmInp.value = curNrKm !== null ? String(curNrKm) : '';
+            kmInp.focus();
+          }
+        });
+
+        kmEditBar.append(kmInp, saveKmBtn, cancelKmBtn);
+        acts.append(kmBtn, delBtn);
+        row.append(info, acts);
+        wrap.append(row, kmEditBar);
+        nrCard.appendChild(wrap);
       });
       viaBsListContainer.appendChild(nrCard);
     }
@@ -15802,7 +16131,8 @@
         orig: normalizeStationCode(it.orig),
         dest: normalizeStationCode(it.dest),
         vias: Array.isArray(it.vias) ? it.vias.map(v => String(v || '').trim().toUpperCase()).filter(Boolean) : [],
-        label: String(it.label || '').trim()
+        label: String(it.label || '').trim(),
+        km: parseOptionalKm(it.km)
       }))
     };
     const fileName = `sauvegarde-via-bs-itineraires-${TODAY_KEY}.json`;
@@ -15846,6 +16176,7 @@
         routeKey: makeViaBsRouteKey(orig, dest),
         vias,
         label,
+        km: parseOptionalKm(raw.km),
         usageCount: 0
       });
       added++;
@@ -15974,6 +16305,8 @@
         blankBtn('~RG (Estimation)', 'is-full is-est');
       }
 
+      appendMileageSummaryCard(y);
+
       const initBtn = document.createElement('button');
       initBtn.type = 'button';
       initBtn.className = 'btn btn-primary';
@@ -16093,7 +16426,125 @@
         onClick: () => openRgEstModal(y)
       });
     }
+
+    appendMileageSummaryCard(y);
   }
+
+  function computeMileageStats(displayYear) {
+    const todayDate = fromKey(TODAY_KEY);
+    const curMonthPrefix = TODAY_KEY.slice(0, 7);
+    const targetYear = displayYear || Number(TODAY_KEY.slice(0, 4));
+    const targetYearPrefix = String(targetYear) + '-';
+
+    // Bornes de scan : du plus ancien ancrage/override (ou 1er janv. année) au max(aujourd'hui, fin année, dernier override)
+    let minKey = `${targetYear}-01-01`;
+    let maxKey = `${targetYear}-12-31`;
+    if (TODAY_KEY < minKey) minKey = TODAY_KEY;
+    if (TODAY_KEY > maxKey) maxKey = TODAY_KEY;
+
+    (state.anchors || []).forEach(a => {
+      if (a && a.startDate && a.startDate < minKey) minKey = a.startDate;
+    });
+    Object.keys(state.overrides || {}).forEach(k => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+        if (k < minKey) minKey = k;
+        if (k > maxKey) maxKey = k;
+      }
+    });
+
+    // Garde-fou : max 6 ans de plage
+    const startDt = fromKey(minKey);
+    const endDt = fromKey(maxKey);
+    const diffDays = Math.round((endDt - startDt) / 86400000);
+    const clampedStart = diffDays > 2200 ? addDays(endDt, -2200) : startDt;
+
+    let monthKm = 0;
+    let yearKm = 0;
+    let totalKm = 0;
+    let totalTrains = 0;
+
+    let cur = new Date(clampedStart.getFullYear(), clampedStart.getMonth(), clampedStart.getDate());
+    while (cur <= endDt) {
+      const k = toKey(cur);
+      const data = getDayData(cur);
+      if (data && data.kind === 'TOURS' && Array.isArray(data.tours)) {
+        data.tours.forEach(t => {
+          if (!t || !Array.isArray(t.steps)) return;
+          t.steps.forEach(st => {
+            if (!st || st.type !== 'TRAIN') return;
+            const km = getEffectiveTrainKm(st);
+            if (km !== null && km > 0) {
+              totalKm += km;
+              totalTrains++;
+              if (k.startsWith(targetYearPrefix)) yearKm += km;
+              if (k.startsWith(curMonthPrefix)) monthKm += km;
+            }
+          });
+        });
+      }
+      cur = addDays(cur, 1);
+    }
+
+    const round1 = (v) => Math.round(v * 10) / 10;
+    return {
+      monthKm: round1(monthKm),
+      yearKm: round1(yearKm),
+      totalKm: round1(totalKm),
+      totalTrains,
+      targetYear
+    };
+  }
+
+  function appendMileageSummaryCard(displayYear) {
+    if (!rhSummaryGrid) return;
+    const stats = computeMileageStats(displayYear);
+    const fmt = (v) => v > 0 ? formatKmVal(v) : '0 km';
+    const card = document.createElement('div');
+    card.className = 'rh-sum-card is-full is-km';
+    card.innerHTML = `
+      <div class="rh-sum-head">
+        <span class="rh-sum-code">🛣️ Kilométrage</span>
+        <span class="rh-sum-sub">${stats.totalTrains} train${stats.totalTrains > 1 ? 's' : ''} renseigné${stats.totalTrains > 1 ? 's' : ''}</span>
+      </div>
+      <div class="km-stats-row">
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Mois en cours</div>
+          <div class="km-stat-val">${fmt(stats.monthKm)}</div>
+        </div>
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Année ${stats.targetYear}</div>
+          <div class="km-stat-val">${fmt(stats.yearKm)}</div>
+        </div>
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Total cumulé</div>
+          <div class="km-stat-val">${fmt(stats.totalKm)}</div>
+        </div>
+      </div>
+    `;
+    rhSummaryGrid.appendChild(card);
+  }
+
+  // Boutons « Bug / Idée » (mailto pré-rempli vers agenda-roulement@outlook.fr)
+  function openFeedbackEmail() {
+    const email = 'agenda-roulement@outlook.fr';
+    const subject = encodeURIComponent(`[Agenda Roulement ${APP_VERSION}] Bug ou suggestion`);
+    const ua = (navigator && navigator.userAgent) ? navigator.userAgent : 'Inconnu';
+    const body = encodeURIComponent(
+      `Type (Bug / Idée / Amélioration) :
+
+Description :
+
+---
+Version : ${APP_VERSION}
+Navigateur : ${ua}`
+    );
+    window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+  }
+
+  const btnSendFeedbackMain = document.getElementById('btnSendFeedbackMain');
+  const btnSendFeedbackFooter = document.getElementById('btnSendFeedbackFooter');
+  if (btnSendFeedbackMain) btnSendFeedbackMain.addEventListener('click', openFeedbackEmail);
+  if (btnSendFeedbackFooter) btnSendFeedbackFooter.addEventListener('click', openFeedbackEmail);
 
   function refreshRhSummaryIfOpen() {
     if (rhSummaryModal && rhSummaryModal.classList.contains('open')) {
