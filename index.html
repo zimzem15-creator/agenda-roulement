@@ -4143,21 +4143,43 @@
       <!-- ONGLET 6 : SAUVEGARDE -->
       <div class="tab-panel" id="tabBackup">
         <p style="margin:0; font-size:13px; color:#4b5563;">
-          Toutes tes grilles, leurs tournées dédiées, tes points d'ancrage, tes FAC, tes compositions KVB et tes repos sont enregistrés localement sur ton téléphone.
+          Toutes tes données sont enregistrées localement sur ton téléphone. Le nom de chaque fichier exporté indique précisément ce qu'il contient.
         </p>
-        <button class="btn btn-primary" id="btnExportJson">⬇️ Exporter toute la sauvegarde (.json)</button>
-        <div class="field-group">
-          <label class="field-label">Importer une sauvegarde (.json)</label>
+
+        <div class="rh-section-card">
+          <div class="field-label">📦 Sauvegarde complète</div>
+          <div style="font-size:12px; color:#64748b; line-height:1.3;">
+            Exporte tout : grilles, tournées, ancrages, agenda, compteurs, FAC, RDV perso et Via bs.
+          </div>
+          <button type="button" class="btn btn-primary" id="btnExportJson">⬇️ Sauvegarde complète (.json)</button>
+        </div>
+
+        <div class="rh-section-card">
+          <div class="field-label">🧩 Sauvegardes individuelles (sans données perso)</div>
+          <button type="button" class="btn btn-teal btn-sm" id="btnExportAllGrilles">📋 Toutes les grilles + tournées (.json)</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="backupSingleGrilleSelect" style="flex:1; min-width:0;"></select>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnExportSingleGrille" style="white-space:nowrap;">📤 Cette grille</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExportViaBsBackup">🛣️ Via bs uniquement (.json)</button>
+        </div>
+
+        <div class="rh-section-card">
+          <div class="field-label">📥 Importer un fichier (.json)</div>
+          <div style="font-size:12px; color:#64748b; line-height:1.3;">
+            Détection automatique : sauvegarde complète, toutes les grilles, une grille seule ou Via bs (sans écraser ton agenda lors d'un import partiel).
+          </div>
           <input type="file" id="importJsonFile" accept=".json">
         </div>
+
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.8</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.9</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center;">
-      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.8</span>
+      <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.9</span>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
     </div>
   </div>
@@ -4918,378 +4940,13 @@
   }
 
   // =========================================================================
-  // 2. DONNÉES PAR DÉFAUT (GRILLE 121 WPY + POINT D'ANCRAGE AU 19/12/2026)
+  // 2. INSTALLATION VIERGE (AUCUNE DONNÉE PRÉREMPLIE)
   // =========================================================================
-  function mkTour(id, code, psTime, psPlace, fsTime, fsPlace, overnight, steps, validity) {
-    return {
-      id, code, psTime, psPlace, fsTime, fsPlace, overnight,
-      validity: validity || { useJQ: false, jq: '', useAP: false, ap: '', useSF: false, sf: '', useLE: false, le: '' },
-      steps
-    };
-  }
-
-  function mkV(ap, jq, sf, le) {
-    return {
-      useAP: !!ap, ap: ap || '',
-      useJQ: !!jq, jq: jq || '',
-      useSF: !!sf, sf: sf || '',
-      useLE: !!le, le: le || ''
-    };
-  }
-
-  // Référentiel officiel complet (33 tournées + toutes les variantes PS/FS, Trains, TAXI, EV, PC, VAR)
-  const DEFAULT_TOURS_121 = [
-    // E121 (RHR VS)
-    mkTour('t_E121', 'E121', '22:14', 'WPY', '05:13', 'VS', true, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '23:14', orig: 'WPY', num: '71214', arrTime: '04:33', dest: 'VS' },
-      { type: 'TAXI', depTime: '04:50', orig: 'VS', arrTime: '05:13', dest: 'Hôtel' }
-    ]),
-
-    // E122 (RHR DKQ) — Hors 03/01..13/02 = 16:30 -> 00:28 ; Du 03/01 au 13/02 = 16:30 -> 23:33
-    mkTour('t_E122_base', 'E122', '16:30', 'WPY', '00:28', 'DKQ', true, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '17:20', orig: 'WPY', num: '71244', arrTime: '23:55', dest: 'DKQ' },
-      { type: 'TAXI', depTime: '00:10', orig: 'DKQ', arrTime: '00:28', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E122_v1', 'E122', '16:30', 'WPY', '23:33', 'DKQ', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '17:20', orig: 'WPY', num: '71244', arrTime: '23:10', dest: 'DKQ' },
-      { type: 'TAXI', depTime: '23:15', orig: 'DKQ', arrTime: '23:33', dest: 'Hôtel' }
-    ], mkV('0301', '1302', '', '')),
-
-    // E126 (RHR VS)
-    mkTour('t_E126', 'E126', '04:35', 'WPY', '12:13', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '05:35', orig: 'WPY', num: '70154', arrTime: '10:50', dest: 'SOM' },
-      { type: 'TAXI', depTime: '11:35', orig: 'SOM', arrTime: '12:13', dest: 'VS' }
-    ]),
-
-    // E127 (RHR VS) — Base 15:16->22:13 ; Du 17/01 au 23/01 = 14:26->21:08 ; Du 21/02 au 20/03 = 12:00->18:28
-    mkTour('t_E127_base', 'E127', '15:16', 'WPY', '22:13', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:16', orig: 'WPY', num: '71216', arrTime: '21:38', dest: 'VS' },
-      { type: 'TAXI', depTime: '21:50', orig: 'VS', arrTime: '22:13', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E127_v1', 'E127', '14:26', 'WPY', '21:08', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '15:26', orig: 'WPY', num: '71216', arrTime: '20:30', dest: 'VS' },
-      { type: 'TAXI', depTime: '20:45', orig: 'VS', arrTime: '21:08', dest: 'Hôtel' }
-    ], mkV('1701', '2301', '', '')),
-    mkTour('t_E127_v2', 'E127', '12:00', 'WPY', '18:28', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '13:00', orig: 'WPY', num: '71216', arrTime: '17:50', dest: 'VS' },
-      { type: 'TAXI', depTime: '18:05', orig: 'VS', arrTime: '18:28', dest: 'Hôtel' }
-    ], mkV('2102', '2003', '', '')),
-
-    // E131 (Retour WPY)
-    mkTour('t_E131', 'E131', '17:45', 'VS', '00:25', 'WPY', true, [
-      { type: 'TAXI', depTime: '17:45', orig: 'VS', arrTime: '18:25', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '18:53', orig: 'SOM', num: '55390', arrTime: '23:45', dest: 'WPY' }
-    ]),
-
-    // E132 (Retour WPY) — Base 15:25->23:25 ; Du 10/01 au 27/03 = 15:25->22:55 (sauf 28/02..06/03)
-    mkTour('t_E132_base', 'E132', '15:25', 'VS', '23:25', 'WPY', false, [
-      { type: 'TAXI', depTime: '15:25', orig: 'VS', arrTime: '16:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '16:41', orig: 'SOM', num: '72116', arrTime: '21:32', dest: 'MZ' },
-      { type: 'EV', depTime: '22:32', orig: 'MZ', num: '36174', arrTime: '23:25', dest: 'WPY' }
-    ]),
-    mkTour('t_E132_v1', 'E132', '15:25', 'VS', '22:55', 'WPY', false, [
-      { type: 'TAXI', depTime: '15:25', orig: 'VS', arrTime: '16:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '16:41', orig: 'SOM', num: '72116', arrTime: '21:11', dest: 'MZ' },
-      { type: 'EV', depTime: '22:11', orig: 'MZ', num: '36174', arrTime: '22:55', dest: 'WPY' }
-    ], mkV('1001', '2703', '0203', '')),
-    mkTour('t_E132_v2', 'E132', '15:25', 'VS', '23:25', 'WPY', false, [
-      { type: 'TAXI', depTime: '15:25', orig: 'VS', arrTime: '16:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '16:41', orig: 'SOM', num: '72116', arrTime: '21:32', dest: 'MZ' },
-      { type: 'EV', depTime: '22:32', orig: 'MZ', num: '36174', arrTime: '23:25', dest: 'WPY' }
-    ], mkV('2802', '0603', '', '')),
-
-    // E133 (Retour WPY)
-    mkTour('t_E133', 'E133', '18:55', 'DKQ', '02:50', 'WPY', true, [
-      { type: 'TAXI', depTime: '18:55', orig: 'Hôtel', arrTime: '19:15', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: true, varAfter: true, depTime: '20:10', orig: 'DKQ', num: '72150', arrTime: '02:10', dest: 'WPY' }
-    ]),
-
-    // E137 (Retour WPY, AP 07/02)
-    mkTour('t_E137', 'E137', '09:45', 'VS', '16:00', 'WPY', false, [
-      { type: 'TAXI', depTime: '09:45', orig: 'VS', arrTime: '10:15', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '10:27', orig: 'SOM', num: '72408', arrTime: '15:00', dest: 'WPY' }
-    ], mkV('0702', '', '', '')),
-
-    // E138 (Retour WPY, JQ 30/01)
-    mkTour('t_E138', 'E138', '21:35', 'VS', '03:46', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:35', orig: 'VS', arrTime: '22:15', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:27', orig: 'SOM', num: '72160', arrTime: '03:10', dest: 'WPY' }
-    ], mkV('1312', '3001', '', '')),
-
-    // E146 (RHR VS) — Base AP 24/01 = 00:40->08:38 ; JQ 23/01 et 14/02..20/02 = 00:41->08:38
-    mkTour('t_E146_base', 'E146', '00:40', 'WPY', '08:38', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '01:11', orig: 'WPY', num: '71258', arrTime: '05:13', dest: 'VS' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '07:17', orig: 'VS', num: '36722', arrTime: '07:44', dest: 'SOM' },
-      { type: 'TAXI', depTime: '08:00', orig: 'SOM', arrTime: '08:38', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E146_v1', 'E146', '00:41', 'WPY', '08:38', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '01:11', orig: 'WPY', num: '71258', arrTime: '05:13', dest: 'VS' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '07:17', orig: 'VS', num: '36722', arrTime: '07:44', dest: 'SOM' },
-      { type: 'TAXI', depTime: '08:00', orig: 'SOM', arrTime: '08:38', dest: 'Hôtel' }
-    ], mkV('1312', '2301', '', '')),
-    mkTour('t_E146_v2', 'E146', '00:41', 'WPY', '08:38', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '01:11', orig: 'WPY', num: '71258', arrTime: '05:13', dest: 'VS' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '07:17', orig: 'VS', num: '36722', arrTime: '07:44', dest: 'SOM' },
-      { type: 'TAXI', depTime: '08:00', orig: 'SOM', arrTime: '08:38', dest: 'Hôtel' }
-    ], mkV('1402', '2002', '', '')),
-
-    // E156 (Retour WPY)
-    mkTour('t_E156', 'E156', '21:20', 'VS', '03:46', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:20', orig: 'VS', arrTime: '22:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:27', orig: 'SOM', num: '72160', arrTime: '03:10', dest: 'WPY' }
-    ]),
-
-    // E212 (RHR VS) — Base 15:26->22:38 ; Du 03/01 au 13/02 = 11:24->18:53 ; Du 14/02 au 20/02 = 12:45->19:48
-    mkTour('t_E212_base', 'E212', '15:26', 'WPY', '22:38', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:26', orig: 'WPY', num: '54084', arrTime: '21:56', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:10', orig: 'VS', arrTime: '22:38', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E212_v1', 'E212', '11:24', 'WPY', '18:53', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '12:24', orig: 'WPY', num: '54084', arrTime: '18:10', dest: 'SOM' },
-      { type: 'TAXI', depTime: '18:20', orig: 'SOM', arrTime: '18:53', dest: 'VS' }
-    ], mkV('0301', '1302', '', '')),
-    mkTour('t_E212_v2', 'E212', '12:45', 'WPY', '19:48', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '13:45', orig: 'WPY', num: '54084', arrTime: '19:10', dest: 'SOM' },
-      { type: 'TAXI', depTime: '19:20', orig: 'SOM', arrTime: '19:48', dest: 'VS' }
-    ], mkV('1402', '2002', '', '')),
-
-    // E223 (Retour WPY)
-    mkTour('t_E223', 'E223', '15:20', 'VS', '23:06', 'WPY', false, [
-      { type: 'TAXI', depTime: '15:20', orig: 'VS', arrTime: '16:00', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '16:23', orig: 'SOM', num: '72485', arrTime: '21:33', dest: 'EBG' },
-      { type: 'EV', depTime: '22:02', orig: 'EBG', num: '36159', arrTime: '23:06', dest: 'WPY' }
-    ]),
-
-    // E254 (RHR VS) — JQ 23/01 = 03:10->10:03 ; AP 24/01 = 03:40->11:03
-    mkTour('t_E254_base', 'E254', '03:40', 'WPY', '11:03', 'VS', false, [
-      { type: 'TAXI', depTime: '03:40', orig: 'WPY', arrTime: '04:05', dest: 'PAM' },
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '05:07', orig: 'PAM', num: '71010', arrTime: '10:31', dest: 'VS' },
-      { type: 'TAXI', depTime: '10:40', orig: 'VS', arrTime: '11:03', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E254_v1', 'E254', '03:10', 'WPY', '10:03', 'VS', false, [
-      { type: 'TAXI', depTime: '03:10', orig: 'WPY', arrTime: '03:35', dest: 'PAM' },
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '04:37', orig: 'PAM', num: '71010', arrTime: '09:31', dest: 'VS' },
-      { type: 'TAXI', depTime: '09:40', orig: 'VS', arrTime: '10:03', dest: 'Hôtel' }
-    ], mkV('1312', '2301', '', '')),
-
-    // E265 (Retour WPY)
-    mkTour('t_E265', 'E265', '16:10', 'VS', '22:20', 'WPY', false, [
-      { type: 'TAXI', depTime: '16:10', orig: 'VS', arrTime: '16:58', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '17:14', orig: 'SOM', num: '72010', arrTime: '20:54', dest: 'CJ' },
-      { type: 'TAXI', depTime: '21:31', orig: 'CJ', arrTime: '22:20', dest: 'WPY' }
-    ]),
-
-    // E314 (RHR DKQ)
-    mkTour('t_E314', 'E314', '15:20', 'WPY', '22:33', 'DKQ', false, [
-      { type: 'TAXI', depTime: '15:20', orig: 'WPY', arrTime: '16:05', dest: 'CJ' },
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:36', orig: 'CJ', num: '71222', arrTime: '21:55', dest: 'DKQ' },
-      { type: 'TAXI', depTime: '22:05', orig: 'DKQ', arrTime: '22:33', dest: 'Hôtel' }
-    ]),
-
-    // E325 (Retour WPY) — 4 variantes horaires
-    mkTour('t_E325_base', 'E325', '22:10', 'DKQ', '05:10', 'WPY', true, [
-      { type: 'TAXI', depTime: '22:10', orig: 'Hôtel', arrTime: '22:45', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '23:10', orig: 'DKQ', num: '72972', arrTime: '04:31', dest: 'WPY' }
-    ]),
-    mkTour('t_E325_v1', 'E325', '21:40', 'DKQ', '05:10', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:40', orig: 'Hôtel', arrTime: '22:15', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:43', orig: 'DKQ', num: '72972', arrTime: '04:31', dest: 'WPY' }
-    ], mkV('1312', '3001', '', '')),
-    mkTour('t_E325_v2', 'E325', '22:00', 'DKQ', '04:48', 'WPY', true, [
-      { type: 'TAXI', depTime: '22:00', orig: 'Hôtel', arrTime: '22:35', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '23:00', orig: 'DKQ', num: '72972', arrTime: '04:10', dest: 'WPY' }
-    ], mkV('3101', '1302', '', '')),
-    mkTour('t_E325_v3', 'E325', '21:10', 'DKQ', '04:51', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:10', orig: 'Hôtel', arrTime: '21:45', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:15', orig: 'DKQ', num: '72972', arrTime: '04:10', dest: 'WPY' }
-    ], mkV('1402', '2702', '', '')),
-    mkTour('t_E325_v4', 'E325', '22:00', 'DKQ', '04:48', 'WPY', true, [
-      { type: 'TAXI', depTime: '22:00', orig: 'Hôtel', arrTime: '22:35', dest: 'DKQ' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '23:00', orig: 'DKQ', num: '72972', arrTime: '04:10', dest: 'WPY' }
-    ], mkV('1403', '2703', '', '')),
-
-    // E412 (RHR VS) — Base 00:35->07:28 ; Du 07/03 au 27/03 = 00:35->08:33
-    mkTour('t_E412_base', 'E412', '00:35', 'WPY', '07:28', 'VS', false, [
-      { type: 'TAXI', depTime: '00:35', orig: 'WPY', arrTime: '01:08', dest: 'MET' },
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '01:51', orig: 'MET', num: '71258', arrTime: '06:33', dest: 'VS' },
-      { type: 'TAXI', depTime: '06:55', orig: 'VS', arrTime: '07:28', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E412_v1', 'E412', '00:35', 'WPY', '08:33', 'VS', false, [
-      { type: 'TAXI', depTime: '00:35', orig: 'WPY', arrTime: '01:08', dest: 'MET' },
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '01:51', orig: 'MET', num: '71258', arrTime: '07:33', dest: 'SOM' },
-      { type: 'TAXI', depTime: '07:55', orig: 'SOM', arrTime: '08:33', dest: 'VS' }
-    ], mkV('0703', '2703', '', '')),
-
-    // E422 (Retour WPY)
-    mkTour('t_E422', 'E422', '21:20', 'VS', '03:35', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:20', orig: 'VS', arrTime: '22:00', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:14', orig: 'SOM', num: '72304', arrTime: '02:55', dest: 'WPY' }
-    ]),
-
-    // E433 (RHR VS)
-    mkTour('t_E433', 'E433', '16:20', 'WPY', '23:03', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '17:55', orig: 'WPY', num: '71220', arrTime: '22:20', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:37', orig: 'VS', arrTime: '23:03', dest: 'Hôtel' }
-    ]),
-
-    // E444 (Retour WPY)
-    mkTour('t_E444', 'E444', '17:15', 'VS', '00:50', 'WPY', true, [
-      { type: 'TAXI', depTime: '17:15', orig: 'VS', arrTime: '17:55', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '18:20', orig: 'SOM', num: '72444', arrTime: '00:15', dest: 'UCK' },
-      { type: 'TAXI', depTime: '00:15', orig: 'UCK', arrTime: '00:50', dest: 'WPY' }
-    ]),
-
-    // E456 (RHR VS) — Base AP 28/02 = 14:23->21:03 ; JQ 27/02 & 21/03..27/03 = 15:16->22:33 ; 14/03..20/03 = 15:18->23:18
-    mkTour('t_E456_base', 'E456', '14:23', 'WPY', '21:03', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '15:23', orig: 'WPY', num: '54084', arrTime: '20:30', dest: 'VS' },
-      { type: 'TAXI', depTime: '20:40', orig: 'VS', arrTime: '21:03', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E456_v1', 'E456', '15:16', 'WPY', '22:33', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:13', orig: 'WPY', num: '54084', arrTime: '21:56', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:05', orig: 'VS', arrTime: '22:33', dest: 'Hôtel' }
-    ], mkV('1312', '2702', '', '')),
-    mkTour('t_E456_v2', 'E456', '15:18', 'WPY', '23:18', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:18', orig: 'WPY', num: '54084', arrTime: '22:35', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:50', orig: 'VS', arrTime: '23:18', dest: 'Hôtel' }
-    ], mkV('1403', '2003', '', '')),
-    mkTour('t_E456_v3', 'E456', '15:16', 'WPY', '22:33', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:13', orig: 'WPY', num: '54084', arrTime: '21:56', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:05', orig: 'VS', arrTime: '22:33', dest: 'Hôtel' }
-    ], mkV('2103', '2703', '', '')),
-
-    // E467 (Retour WPY) — Base 17:30->00:05 ; Du 17/01 au 23/01 = 16:05->22:41
-    mkTour('t_E467_base', 'E467', '17:30', 'VS', '00:05', 'WPY', true, [
-      { type: 'TAXI', depTime: '17:30', orig: 'VS', arrTime: '18:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '18:22', orig: 'SOM', num: '72304', arrTime: '23:15', dest: 'WPY' }
-    ]),
-    mkTour('t_E467_v1', 'E467', '16:05', 'VS', '22:41', 'WPY', false, [
-      { type: 'TAXI', depTime: '16:05', orig: 'VS', arrTime: '16:45', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '17:00', orig: 'SOM', num: '72304', arrTime: '21:51', dest: 'WPY' }
-    ], mkV('1701', '2301', '', '')),
-
-    // E477 (RHR VS)
-    mkTour('t_E477', 'E477', '08:02', 'WPY', '14:23', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '09:50', orig: 'WPY', num: '71214', arrTime: '13:45', dest: 'VS' },
-      { type: 'TAXI', depTime: '13:55', orig: 'VS', arrTime: '14:23', dest: 'Hôtel' }
-    ]),
-
-    // E481 (Retour WPY)
-    mkTour('t_E481', 'E481', '01:50', 'VS', '08:32', 'WPY', false, [
-      { type: 'TAXI', depTime: '01:50', orig: 'VS', arrTime: '02:35', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '02:50', orig: 'SOM', num: '72160', arrTime: '07:52', dest: 'WPY' }
-    ]),
-
-    // E665 (RHR VS) — Base 02:00->09:13 ; Du 17/01 au 23/01 = 02:10->09:28
-    mkTour('t_E665_base', 'E665', '02:00', 'WPY', '09:13', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '03:51', orig: 'WPY', num: '54086', arrTime: '08:23', dest: 'SOM' },
-      { type: 'TAXI', depTime: '08:35', orig: 'SOM', arrTime: '09:13', dest: 'VS' }
-    ]),
-    mkTour('t_E665_v1', 'E665', '02:10', 'WPY', '09:28', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '04:00', orig: 'WPY', num: '54086', arrTime: '08:35', dest: 'SOM' },
-      { type: 'TAXI', depTime: '08:45', orig: 'SOM', arrTime: '09:28', dest: 'VS' }
-    ], mkV('1701', '2301', '', '')),
-
-    // E675 (Retour WPY) — Base 21:05->03:45 ; JQ 02/01 (sf 18/12) = 17:40->00:15
-    mkTour('t_E675_base', 'E675', '21:05', 'VS', '03:45', 'WPY', true, [
-      { type: 'TAXI', depTime: '21:05', orig: 'VS', arrTime: '21:45', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '22:17', orig: 'SOM', num: '72304', arrTime: '03:13', dest: 'WPY' }
-    ]),
-    mkTour('t_E675_v1', 'E675', '17:40', 'VS', '00:15', 'WPY', true, [
-      { type: 'TAXI', depTime: '17:40', orig: 'VS', arrTime: '18:20', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: true, depTime: '18:45', orig: 'SOM', num: '72304', arrTime: '23:40', dest: 'WPY' }
-    ], mkV('1312', '0201', '1812', '')),
-
-    // E831 (RHR VS) — Base 15:16->22:33 ; Du 03/01 au 20/02 = 11:14->18:53 ; AP 28/03 = 15:16->23:13
-    mkTour('t_E831_base', 'E831', '15:16', 'WPY', '22:33', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:15', orig: 'WPY', num: '54084', arrTime: '21:56', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:05', orig: 'VS', arrTime: '22:33', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E831_v1', 'E831', '11:14', 'WPY', '18:53', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '12:14', orig: 'WPY', num: '54084', arrTime: '18:10', dest: 'SOM' },
-      { type: 'TAXI', depTime: '18:20', orig: 'SOM', arrTime: '18:53', dest: 'VS' }
-    ], mkV('0301', '2002', '', '')),
-    mkTour('t_E831_v2', 'E831', '15:16', 'WPY', '23:13', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '16:16', orig: 'WPY', num: '54084', arrTime: '22:30', dest: 'VS' },
-      { type: 'TAXI', depTime: '22:45', orig: 'VS', arrTime: '23:13', dest: 'Hôtel' }
-    ], mkV('2803', '', '', '')),
-
-    // E832 (RHR VS) — Base AP 24/01 = 23:50->07:18 ; JQ 23/01 & 14/02..20/02 = 23:42->07:18
-    mkTour('t_E832_base', 'E832', '23:50', 'WPY', '07:18', 'VS', true, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '00:50', orig: 'WPY', num: '71258', arrTime: '06:33', dest: 'VS' },
-      { type: 'TAXI', depTime: '06:45', orig: 'VS', arrTime: '07:18', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E832_v1', 'E832', '23:42', 'WPY', '07:18', 'VS', true, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '00:46', orig: 'WPY', num: '71258', arrTime: '06:33', dest: 'VS' },
-      { type: 'TAXI', depTime: '06:45', orig: 'VS', arrTime: '07:18', dest: 'Hôtel' }
-    ], mkV('1312', '2301', '', '')),
-    mkTour('t_E832_v2', 'E832', '23:42', 'WPY', '07:18', 'VS', true, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '00:46', orig: 'WPY', num: '71258', arrTime: '06:33', dest: 'VS' },
-      { type: 'TAXI', depTime: '06:45', orig: 'VS', arrTime: '07:18', dest: 'Hôtel' }
-    ], mkV('1402', '2002', '', '')),
-
-    // E834 (RHR VS) — Base 14:00->21:28 ; Du 03/01 au 30/01 = 14:25->22:23
-    mkTour('t_E834_base', 'E834', '14:00', 'WPY', '21:28', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '15:31', orig: 'WPY', num: '71294', arrTime: '21:00', dest: 'VS' },
-      { type: 'TAXI', depTime: '21:05', orig: 'VS', arrTime: '21:28', dest: 'Hôtel' }
-    ]),
-    mkTour('t_E834_v1', 'E834', '14:25', 'WPY', '22:23', 'VS', false, [
-      { type: 'TRAIN', pcBefore: true, varAfter: false, depTime: '15:55', orig: 'WPY', num: '71294', arrTime: '21:45', dest: 'SOM' },
-      { type: 'TAXI', depTime: '21:55', orig: 'SOM', arrTime: '22:23', dest: 'VS' }
-    ], mkV('0301', '3001', '', '')),
-
-    // E842 (Retour WPY)
-    mkTour('t_E842', 'E842', '16:10', 'VS', '22:20', 'WPY', false, [
-      { type: 'TAXI', depTime: '16:10', orig: 'VS', arrTime: '16:58', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '17:14', orig: 'SOM', num: '72010', arrTime: '20:54', dest: 'CJ' },
-      { type: 'TAXI', depTime: '21:31', orig: 'CJ', arrTime: '22:20', dest: 'WPY' }
-    ]),
-
-    // E843 (Retour WPY)
-    mkTour('t_E843', 'E843', '15:35', 'VS', '22:25', 'WPY', false, [
-      { type: 'TAXI', depTime: '15:35', orig: 'VS', arrTime: '16:21', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: false, varAfter: false, depTime: '16:41', orig: 'SOM', num: '72116', arrTime: '20:39', dest: 'UCK' },
-      { type: 'EV', depTime: '21:10', orig: 'UCK', num: '36174', arrTime: '22:25', dest: 'WPY' }
-    ]),
-
-    // E845 (Retour WPY)
-    mkTour('t_E845', 'E845', '16:30', 'VS', '00:25', 'WPY', true, [
-      { type: 'TAXI', depTime: '16:30', orig: 'VS', arrTime: '17:10', dest: 'SOM' },
-      { type: 'TRAIN', pcBefore: true, varAfter: true, depTime: '18:55', orig: 'SOM', num: '55390', arrTime: '23:45', dest: 'WPY' }
-    ])
-  ];
-
-  const DEFAULT_GRILLE_121 = {
-    id: 'g_121_wpy',
-    name: '121 WPY',
-    weeksCount: 7,
-    validFrom: '2026-12-13',
-    validTo: '2027-04-03',
-    grid: [
-      'TOUR:E121', 'TOUR:E132', 'STATUS:d', 'STATUS:RP', 'STATUS:RP', 'TOUR:E456', 'TOUR:E467',
-      'TOUR:E412', 'TOUR:E422', 'STATUS:D', 'STATUS:RP', 'STATUS:RP', 'STATUS:RP', 'TOUR:E127',
-      'EMPTY', 'TOUR:E131', 'STATUS:RP', 'STATUS:RP', 'STATUS:i', 'TOUR:E146', 'TOUR:E156',
-      'STATUS:RP', 'STATUS:RP', 'STATUS:d', 'STATUS:d', 'STATUS:d', 'STATUS:RP', 'STATUS:RP',
-      'TOUR:E831', 'TOUR:E842', 'TOUR:E433', 'TOUR:E444', 'EMPTY', 'STATUS:RP', 'STATUS:RP',
-      'STATUS:RP', 'TOUR:E212', 'TOUR:E223', 'TOUR:E834', 'TOUR:E845', 'EMPTY', 'STATUS:RP',
-      'STATUS:RP', 'TOUR:E122', 'TOUR:E133', 'TOUR:E665', 'TOUR:E675', 'EMPTY', 'STATUS:RP'
-    ],
-    tours: deepClone(DEFAULT_TOURS_121)
-  };
-
-  // Service 2027 : démarre le 13/12/2026 (= S2 Dimanche E127),
-  // ce qui place exactement le Samedi 19 décembre 2026 sur S3 Samedi = E146.
-  const DEFAULT_ANCHOR_121 = {
-    id: 'anc_init',
-    startDate: '2026-12-13',
-    grilleId: 'g_121_wpy',
-    startWeek: 2, // Semaine 2
-    startDay: 6   // 6 = Dimanche (0=Lun .. 6=Dim)
-  };
 
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.8';
+  const APP_VERSION = 'V1.9';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5342,6 +4999,7 @@
 
   function makeDefaultRhState() {
     return {
+      initialized: false,
       alsaceMoselle: false,
       startDate: '',
       initRfItems: {},
@@ -5398,6 +5056,7 @@
     const def = makeDefaultRhState();
     if (!rawRh || typeof rawRh !== 'object') return def;
     return {
+      initialized: !!rawRh.initialized,
       alsaceMoselle: !!rawRh.alsaceMoselle,
       startDate: typeof rawRh.startDate === 'string' ? rawRh.startDate : '',
       initRfItems: rawRh.initRfItems && typeof rawRh.initRfItems === 'object' ? rawRh.initRfItems : {},
@@ -10098,6 +9757,7 @@
       if (btn.dataset.tab === 'tabTours') { populateGrilleSelects(); renderCatalogList(); }
       if (btn.dataset.tab === 'tabFac') { renderFacList(); }
       if (btn.dataset.tab === 'tabViaBs') { renderViaBsTabList(); }
+      if (btn.dataset.tab === 'tabBackup') { populateGrilleSelects(); }
     });
   });
 
@@ -10282,7 +9942,8 @@
   let draftGrid = [];
 
   function populateGrilleSelects() {
-    [grilleSelect, toursGrilleSelect].forEach(sel => {
+    const backupSingleSel = document.getElementById('backupSingleGrilleSelect');
+    [grilleSelect, toursGrilleSelect, backupSingleSel].filter(Boolean).forEach(sel => {
       sel.innerHTML = '';
       if (!state.grilles.length) {
         const o = document.createElement('option');
@@ -11653,16 +11314,135 @@
   // =========================================================================
   // 14. SAUVEGARDE / IMPORT / EXPORT JSON
   // =========================================================================
-  document.getElementById('btnExportJson').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  function downloadJsonFile(obj, fileName) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sauvegarde-agenda-roulement-${TODAY_KEY}.json`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Sauvegarde téléchargée');
+  }
+
+  function exportSingleGrilleJson(grilleObj) {
+    if (!grilleObj) {
+      showToast('Aucune grille à exporter');
+      return;
+    }
+    const payload = {
+      type: 'agenda_grille_share',
+      version: 1,
+      exportedAt: TODAY_KEY,
+      grille: {
+        name: grilleObj.name,
+        weeksCount: grilleObj.weeksCount,
+        validFrom: grilleObj.validFrom || '',
+        validTo: grilleObj.validTo || '',
+        grid: deepClone(grilleObj.grid || []),
+        tours: deepClone(grilleObj.tours || [])
+      }
+    };
+    const slug = String(grilleObj.name || 'roulement').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'roulement';
+    const fileName = `sauvegarde-grille-${slug}-tournees-${TODAY_KEY}.json`;
+    downloadJsonFile(payload, fileName);
+    showToast(`Exporté : ${fileName}`);
+  }
+
+  document.getElementById('btnExportJson').addEventListener('click', () => {
+    const fileName = `sauvegarde-complete-agenda-${TODAY_KEY}.json`;
+    downloadJsonFile(state, fileName);
+    showToast(`Sauvegarde complète téléchargée`);
   });
+
+  const btnExportAllGrillesEl = document.getElementById('btnExportAllGrilles');
+  if (btnExportAllGrillesEl) {
+    btnExportAllGrillesEl.addEventListener('click', () => {
+      if (!state.grilles || !state.grilles.length) {
+        showToast('Aucune grille à exporter');
+        return;
+      }
+      const payload = {
+        type: 'agenda_grilles_bundle',
+        version: 1,
+        exportedAt: TODAY_KEY,
+        grilles: state.grilles.map(g => ({
+          name: g.name,
+          weeksCount: g.weeksCount,
+          validFrom: g.validFrom || '',
+          validTo: g.validTo || '',
+          grid: deepClone(g.grid || []),
+          tours: deepClone(g.tours || [])
+        }))
+      };
+      const fileName = `sauvegarde-toutes-grilles-tournees-${TODAY_KEY}.json`;
+      downloadJsonFile(payload, fileName);
+      showToast(`${payload.grilles.length} grille(s) exportée(s)`);
+    });
+  }
+
+  const btnExportSingleGrilleEl = document.getElementById('btnExportSingleGrille');
+  if (btnExportSingleGrilleEl) {
+    btnExportSingleGrilleEl.addEventListener('click', () => {
+      const sel = document.getElementById('backupSingleGrilleSelect');
+      const gid = sel ? sel.value : editingGrilleId;
+      const g = gid ? state.grilles.find(x => x.id === gid) : null;
+      exportSingleGrilleJson(g);
+    });
+  }
+
+  const btnExportViaBsBackupEl = document.getElementById('btnExportViaBsBackup');
+  if (btnExportViaBsBackupEl) {
+    btnExportViaBsBackupEl.addEventListener('click', () => {
+      exportViaBsJson();
+    });
+  }
+
+  function importSharedGrillesBundlePayload(parsed) {
+    if (!parsed || parsed.type !== 'agenda_grilles_bundle' || !Array.isArray(parsed.grilles) || !parsed.grilles.length) {
+      return false;
+    }
+    let added = 0, updated = 0;
+    let lastTargetId = editingGrilleId;
+    parsed.grilles.forEach((incoming, idx) => {
+      if (!incoming || !Array.isArray(incoming.grid)) return;
+      const cleanName = (incoming.name || `Grille ${idx + 1}`).trim();
+      const existing = state.grilles.find(g => g.name.toLowerCase() === cleanName.toLowerCase());
+      if (existing) {
+        existing.weeksCount = Math.max(1, Math.min(52, Number(incoming.weeksCount) || 7));
+        existing.validFrom = incoming.validFrom || '';
+        existing.validTo = incoming.validTo || '';
+        existing.grid = deepClone(incoming.grid || []);
+        existing.tours = deepClone(incoming.tours || []);
+        lastTargetId = existing.id;
+        updated++;
+      } else {
+        const newId = 'g_' + Date.now() + '_' + idx;
+        state.grilles.push({
+          id: newId,
+          name: cleanName,
+          weeksCount: Math.max(1, Math.min(52, Number(incoming.weeksCount) || 7)),
+          validFrom: incoming.validFrom || '',
+          validTo: incoming.validTo || '',
+          grid: deepClone(incoming.grid || []),
+          tours: deepClone(incoming.tours || [])
+        });
+        lastTargetId = newId;
+        added++;
+      }
+    });
+    saveState();
+    editingGrilleId = lastTargetId || (state.grilles[0] && state.grilles[0].id) || null;
+    populateGrilleSelects();
+    loadGrilleIntoEditor(editingGrilleId);
+    renderCatalogList();
+    renderAnchorsList();
+    rerenderVisibleMonths();
+    const parts = [];
+    if (added) parts.push(`${added} ajoutée(s)`);
+    if (updated) parts.push(`${updated} mise(s) à jour`);
+    showToast(`Grilles importées : ${parts.join(', ') || 'OK'}`);
+    return true;
+  }
 
   function importSharedGrillePayload(parsed) {
     if (!parsed || parsed.type !== 'agenda_grille_share' || !parsed.grille || !Array.isArray(parsed.grille.grid)) {
@@ -11734,7 +11514,7 @@
     };
 
     const slug = g.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'roulement';
-    const fileName = `grille-${slug}.json`;
+    const fileName = `sauvegarde-grille-${slug}-tournees-${TODAY_KEY}.json`;
     const jsonStr = JSON.stringify(payload, null, 2);
     const file = new File([jsonStr], fileName, { type: 'application/json' });
 
@@ -11771,8 +11551,8 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (!importSharedGrillePayload(parsed)) {
-          showToast("Ce fichier n'est pas une grille partagée");
+        if (!importSharedGrillePayload(parsed) && !importSharedGrillesBundlePayload(parsed)) {
+          showToast("Ce fichier n'est pas une sauvegarde de grille");
         }
       } catch (err) {
         showToast('Fichier JSON invalide');
@@ -11791,6 +11571,10 @@
         const parsed = JSON.parse(reader.result);
         if (parsed && parsed.type === 'agenda_grille_share') {
           importSharedGrillePayload(parsed);
+          return;
+        }
+        if (parsed && parsed.type === 'agenda_grilles_bundle') {
+          importSharedGrillesBundlePayload(parsed);
           return;
         }
         if (parsed && parsed.type === 'agenda_viabs_share') {
@@ -14807,6 +14591,7 @@
           delete cet.yearBonus[yStr];
         }
 
+        rh.initialized = true;
         const startDtEl = document.getElementById('initRhStartDate');
         if (startDtEl) rh.startDate = (startDtEl.value || '').trim();
 
@@ -16003,34 +15788,31 @@
   const btnNewViaBs = document.getElementById('btnNewViaBs');
   if (btnNewViaBs) btnNewViaBs.addEventListener('click', () => openViaBsEditModal({}));
 
+  function exportViaBsJson() {
+    const list = ensureViaBsList();
+    if (!list.length) {
+      showToast('Aucun Via bs à exporter');
+      return;
+    }
+    const payload = {
+      type: 'agenda_viabs_share',
+      version: 1,
+      exportedAt: TODAY_KEY,
+      viaBs: list.map(it => ({
+        orig: normalizeStationCode(it.orig),
+        dest: normalizeStationCode(it.dest),
+        vias: Array.isArray(it.vias) ? it.vias.map(v => String(v || '').trim().toUpperCase()).filter(Boolean) : [],
+        label: String(it.label || '').trim()
+      }))
+    };
+    const fileName = `sauvegarde-via-bs-itineraires-${TODAY_KEY}.json`;
+    downloadJsonFile(payload, fileName);
+    showToast(`${payload.viaBs.length} Via bs exporté(s)`);
+  }
+
   const btnExportViaBs = document.getElementById('btnExportViaBs');
   if (btnExportViaBs) {
-    btnExportViaBs.addEventListener('click', () => {
-      const list = ensureViaBsList();
-      if (!list.length) {
-        showToast('Aucun Via bs à exporter');
-        return;
-      }
-      const payload = {
-        type: 'agenda_viabs_share',
-        version: 1,
-        exportedAt: TODAY_KEY,
-        viaBs: list.map(it => ({
-          orig: normalizeStationCode(it.orig),
-          dest: normalizeStationCode(it.dest),
-          vias: Array.isArray(it.vias) ? it.vias.map(v => String(v || '').trim().toUpperCase()).filter(Boolean) : [],
-          label: String(it.label || '').trim()
-        }))
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `via-bs-${TODAY_KEY}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`${payload.viaBs.length} Via bs exporté(s)`);
-    });
+    btnExportViaBs.addEventListener('click', exportViaBsJson);
   }
 
   function importSharedViaBsPayload(parsed) {
@@ -16118,12 +15900,89 @@
     }
   }
 
+  function isRhCountersInitialized() {
+    const rh = ensureRhState();
+    if (rh.initialized) return true;
+    if ((rh.startDate || '').trim()) return true;
+    if (Array.isArray(state.grilles) && state.grilles.length > 0) return true;
+    if (Array.isArray(state.anchors) && state.anchors.length > 0) return true;
+    if (state.overrides && Object.keys(state.overrides).length > 0) return true;
+    const hasNonEmptyObj = (o) => !!(o && typeof o === 'object' && Object.keys(o).some(k => {
+      const v = o[k];
+      if (Array.isArray(v)) return v.length > 0;
+      return v !== undefined && v !== null && v !== '' && v !== false;
+    }));
+    if (hasNonEmptyObj(rh.initRfItems) || hasNonEmptyObj(rh.rpAnchors) || hasNonEmptyObj(rh.rmInitRem) || hasNonEmptyObj(rh.caInitRem) || hasNonEmptyObj(rh.rgOfficial) || hasNonEmptyObj(rh.caExtra) || hasNonEmptyObj(rh.ahTaken) || hasNonEmptyObj(rh.jfc1Taken) || hasNonEmptyObj(rh.jfc2Taken)) {
+      return true;
+    }
+    const cet = ensureCetState();
+    if ((Number(cet.currentBase) || 0) > 0 || (Number(cet.finalSavedBase) || 0) > 0 || (Number(cet.finalBonusBase) || 0) > 0 || (Array.isArray(cet.transfers) && cet.transfers.length > 0)) {
+      return true;
+    }
+    if (rh.rgEst && (rh.rgEst.refDate || '').trim()) return true;
+    return false;
+  }
+
+  function openInitCountersFromSummary() {
+    if (rhSummaryModal) rhSummaryModal.classList.remove('open');
+    if (settingsModal) {
+      settingsModal.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      settingsModal.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      const firstTab = settingsModal.querySelector('.tab-btn[data-tab="tabAncrages"]');
+      const firstPanel = document.getElementById('tabAncrages');
+      if (firstTab) firstTab.classList.add('active');
+      if (firstPanel) firstPanel.classList.add('active');
+      renderAnchorsList();
+      renderRhInitSection();
+      settingsModal.classList.add('open');
+      const det = document.getElementById('rhInitDetails');
+      if (det) {
+        det.open = true;
+        setTimeout(() => { det.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+      }
+    }
+  }
+
   function renderRhSummaryModal(year) {
     if (!rhSummaryGrid) return;
     activeRhSummaryYear = year || Number(TODAY_KEY.slice(0, 4));
     const y = activeRhSummaryYear;
     const f = getFeatures();
     rhSummaryGrid.innerHTML = '';
+
+    if (!isRhCountersInitialized()) {
+      const notice = document.createElement('div');
+      notice.className = 'info-box';
+      notice.style.gridColumn = '1 / -1';
+      notice.innerHTML = `<strong>Compteurs vierges :</strong> initialise tes soldes de départ ou importe une sauvegarde pour activer le suivi automatique.`;
+      rhSummaryGrid.appendChild(notice);
+
+      const blankBtn = (code, cls) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'rh-sum-card' + (cls ? (' ' + cls) : '');
+        b.innerHTML = `<div class="rh-sum-head"><span class="rh-sum-code">${code}</span><span class="rh-sum-val">—</span></div><div class="rh-sum-sub">À initialiser</div>`;
+        b.addEventListener('click', openInitCountersFromSummary);
+        rhSummaryGrid.appendChild(b);
+      };
+      if (f.rhCounters) {
+        blankBtn('CA'); blankBtn('RP'); blankBtn('RG');
+        if (f.rgEst) blankBtn('~RG (Estim.)', 'is-est');
+        blankBtn('RF'); blankBtn('RM'); blankBtn('AH'); blankBtn('JFC');
+        blankBtn('CET — Alimenter & Soldes', 'is-full is-cet');
+      } else if (f.rgEst) {
+        blankBtn('~RG (Estimation)', 'is-full is-est');
+      }
+
+      const initBtn = document.createElement('button');
+      initBtn.type = 'button';
+      initBtn.className = 'btn btn-primary';
+      initBtn.style.gridColumn = '1 / -1';
+      initBtn.textContent = '🛠️ Initialiser mes compteurs';
+      initBtn.addEventListener('click', openInitCountersFromSummary);
+      rhSummaryGrid.appendChild(initBtn);
+      return;
+    }
 
     const addCard = ({ code, val, sub, cls, onClick, isNeg }) => {
       const btn = document.createElement('button');
