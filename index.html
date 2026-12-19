@@ -4244,13 +4244,13 @@
 
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.12</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.14</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center; gap:8px;">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.12</span>
+        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.14</span>
         <button type="button" class="btn-feedback-inline" id="btnSendFeedbackFooter">💬 Bug / Idée</button>
       </div>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
@@ -5024,7 +5024,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.12';
+  const APP_VERSION = 'V1.14';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5115,6 +5115,8 @@
         rgDays: 0,
         nightMidMin: 0,
         nightPerMin: 0,
+        nightMidReached: false,
+        nightPerReached: false,
         nightThresholdReached: false,
         casC: false,
         rrSeuil: 1404,
@@ -13389,16 +13391,26 @@
     return `${hh}h${String(mm).padStart(2, '0')}`;
   }
 
-  function parseHHMMToMins(str) {
+  function parseHHMMToMinsStrict(str) {
     const s = String(str || '').trim().toLowerCase();
-    if (!s) return 0;
-    const mSep = s.match(/^(\d+)\s*[h:\.]\s*(\d{1,2})$/);
-    if (mSep) return parseInt(mSep[1], 10) * 60 + parseInt(mSep[2], 10);
-    const mH = s.match(/^(\d+)\s*h$/);
-    if (mH) return parseInt(mH[1], 10) * 60;
-    const num = Number(s.replace(',', '.'));
-    if (Number.isFinite(num)) return Math.max(0, Math.round(num));
-    return 0;
+    if (!s) return { ok: true, mins: 0 };
+    const mSep = s.match(/^(\d+)(?:\s*[h:]\s*|\s+)(\d{1,2})$/);
+    if (mSep) {
+      const hrs = parseInt(mSep[1], 10);
+      const mins = parseInt(mSep[2], 10);
+      if (mins > 59) return { ok: false, error: 'Les minutes doivent être ≤ 59' };
+      return { ok: true, mins: hrs * 60 + mins };
+    }
+    const mHrs = s.match(/^(\d+)\s*h?$/);
+    if (mHrs) {
+      return { ok: true, mins: parseInt(mHrs[1], 10) * 60 };
+    }
+    return { ok: false, error: 'Format attendu : 24 00, 24h00 ou 24:00' };
+  }
+
+  function parseHHMMToMins(str) {
+    const res = parseHHMMToMinsStrict(str);
+    return res.ok ? res.mins : 0;
   }
 
   function computeNightOverlapMins(psM, endM) {
@@ -13439,7 +13451,9 @@
     const nightPerSeuil = Number(cfg.nightPerSeuil) || 18000; // 300h00 période de nuit
     const rgUnit = Number(cfg.rgUnit) || 468;              // 7h48
     const casC = !!cfg.casC;
-    const nightThresholdManual = !!cfg.nightThresholdReached;
+    const legacyNightReached = !!cfg.nightThresholdReached;
+    const nightMidManual = (cfg.nightMidReached !== undefined) ? !!cfg.nightMidReached : legacyNightReached;
+    const nightPerManual = (cfg.nightPerReached !== undefined) ? !!cfg.nightPerReached : legacyNightReached;
 
     const refDate = (cfg.refDate && /^\d{4}-\d{2}-\d{2}$/.test(cfg.refDate) && Number(cfg.refDate.slice(0, 4)) === year)
       ? cfg.refDate
@@ -13506,7 +13520,7 @@
             if (dayNightMidMins > 0 || dayNightPerMins > 0) {
               nightMid += dayNightMidMins;
               nightPer += dayNightPerMins;
-              const isNightThresholdMet = nightThresholdManual || (nightMid >= nightMidSeuil) || (nightPer >= nightPerSeuil);
+              const isNightThresholdMet = nightMidManual || nightPerManual || (nightMid >= nightMidSeuil) || (nightPer >= nightPerSeuil);
               if (isNightThresholdMet && dayNightMidMins > 0) {
                 pot += (dayNightMidMins * 9) / 60;
               }
@@ -13538,7 +13552,9 @@
       pot -= rgUnit;
     }
 
-    const nightReached = nightThresholdManual || (nightMid >= nightMidSeuil) || (nightPer >= nightPerSeuil);
+    const nightMidReached = nightMidManual || (nightMid >= nightMidSeuil);
+    const nightPerReached = nightPerManual || (nightPer >= nightPerSeuil);
+    const nightReached = nightMidReached || nightPerReached;
 
     return {
       year,
@@ -13551,8 +13567,11 @@
       ra: Math.round(ra),
       nightMid: Math.round(nightMid),
       nightPer: Math.round(nightPer),
+      nightMidReached,
+      nightPerReached,
+      nightMidManual,
+      nightPerManual,
       nightReached,
-      nightThresholdManual,
       casC,
       casCMinutesAdded: Math.round(casCMinutesAdded),
       pot: Math.round(pot),
@@ -13980,8 +13999,17 @@
       ? `Recalé sur État RG au <strong>${formatDateShortFR(est.refDate)}</strong> • +${est.scannedDays} j travaillés jusqu'au ${formatDateShortFR(est.scanEndKey)}`
       : `Calcul depuis le <strong>01/01/${activeRgEstYear}</strong>${est.carryPotFromPrev > 0 ? ` (+${formatMinsHHMM(est.carryPotFromPrev)} reliquat HRG ${activeRgEstYear - 1})` : ''} • ${est.scannedDays} j travaillés jusqu'au ${formatDateShortFR(est.scanEndKey)}`;
 
-    const midOver = est.nightMid >= est.nightMidSeuil || est.nightThresholdManual;
-    const perOver = est.nightPer >= est.nightPerSeuil || est.nightThresholdManual;
+    const midOver = est.nightMidReached;
+    const perOver = est.nightPerReached;
+
+    // Dans les champs du recalage manuel, afficher les valeurs repères enregistrées (évite de recompter les jours suivants)
+    const hasRef = !!est.refDate;
+    const inRrVal = hasRef ? (Number(cfg.rrMin) || 0) : est.rr;
+    const inRaVal = hasRef ? (Number(cfg.raMin) || 0) : est.ra;
+    const inPotVal = hasRef ? (Number(cfg.rgMin) || 0) : est.pot;
+    const inDaysVal = hasRef ? (Number(cfg.rgDays) || 0) : est.triggeredDays;
+    const inNightMidVal = hasRef ? (Number(cfg.nightMidMin) || 0) : est.nightMid;
+    const inNightPerVal = hasRef ? (Number(cfg.nightPerMin) || 0) : est.nightPer;
 
     rgEstModalBody.innerHTML = `
       <div class="rh-stat-hero">
@@ -14012,7 +14040,7 @@
             <span>Nuit — Milieu de nuit (00h30–04h30)</span>
             <span>${formatMinsHHMM(est.nightMid)} / 156h00${midOver ? ' ✓' : ''}</span>
           </div>
-          <div class="rg-prog-track"><div class="rg-prog-fill ${midOver ? 'is-over' : ''}" style="width:${est.nightThresholdManual ? 100 : pct(est.nightMid, est.nightMidSeuil)}%"></div></div>
+          <div class="rg-prog-track"><div class="rg-prog-fill ${midOver ? 'is-over' : ''}" style="width:${est.nightMidManual ? 100 : pct(est.nightMid, est.nightMidSeuil)}%"></div></div>
         </div>
 
         <div class="rg-prog-row">
@@ -14020,7 +14048,7 @@
             <span>Nuit — Période de nuit (21h00–06h00)</span>
             <span>${formatMinsHHMM(est.nightPer)} / 300h00${perOver ? ' ✓' : ''}</span>
           </div>
-          <div class="rg-prog-track"><div class="rg-prog-fill ${perOver ? 'is-over' : ''}" style="width:${est.nightThresholdManual ? 100 : pct(est.nightPer, est.nightPerSeuil)}%"></div></div>
+          <div class="rg-prog-track"><div class="rg-prog-fill ${perOver ? 'is-over' : ''}" style="width:${est.nightPerManual ? 100 : pct(est.nightPer, est.nightPerSeuil)}%"></div></div>
         </div>
 
         <div class="rg-prog-row">
@@ -14034,44 +14062,48 @@
 
       <div class="rh-section-card">
         <div class="field-label">Recalage manuel (relevé État RG mensuel)</div>
-        <div style="font-size:11.5px; color:#64748b;">Recopie les totaux de ton État RG en fin de mois : l'estimation repart de ces chiffres dès le lendemain.</div>
+        <div style="font-size:11.5px; color:#64748b;">Formats acceptés : <strong>24 00</strong>, <strong>24h00</strong>, <strong>24:00</strong> (ou <strong>156</strong> pour 156h00).</div>
         <div class="field-group">
           <label class="field-label">Date du relevé État RG</label>
           <input type="date" id="rgInRefDate" value="${cfg.refDate || TODAY_KEY}">
         </div>
         <div class="grid-2">
           <div class="field-group">
-            <label class="field-label">RR — Radio (ex: 23:17)</label>
-            <input type="text" id="rgInRR" value="${formatMinsHHMM(est.rr)}">
+            <label class="field-label">RR — Radio (ex: 23 17)</label>
+            <input type="text" id="rgInRR" value="${formatMinsHHMM(inRrVal)}">
           </div>
           <div class="field-group">
-            <label class="field-label">RA — RHR &gt; 30h (ex: 86:50)</label>
-            <input type="text" id="rgInRA" value="${formatMinsHHMM(est.ra)}">
+            <label class="field-label">RA — RHR &gt; 30h (ex: 86 50)</label>
+            <input type="text" id="rgInRA" value="${formatMinsHHMM(inRaVal)}">
           </div>
         </div>
         <div class="grid-2">
           <div class="field-group">
-            <label class="field-label">HRG en cours (ex: 01:15)</label>
-            <input type="text" id="rgInPot" value="${formatMinsHHMM(est.pot)}">
+            <label class="field-label">HRG en cours (ex: 1 15)</label>
+            <input type="text" id="rgInPot" value="${formatMinsHHMM(inPotVal)}">
           </div>
           <div class="field-group">
             <label class="field-label">RG déclenchés (jours)</label>
-            <input type="number" id="rgInDays" min="0" max="50" value="${est.triggeredDays}">
+            <input type="number" id="rgInDays" min="0" max="50" value="${inDaysVal}">
           </div>
         </div>
         <div class="grid-2">
           <div class="field-group">
             <label class="field-label">Milieu de nuit (seuil 156h)</label>
-            <input type="text" id="rgInNightMid" value="${formatMinsHHMM(est.nightMid)}">
+            <input type="text" id="rgInNightMid" value="${formatMinsHHMM(inNightMidVal)}">
           </div>
           <div class="field-group">
             <label class="field-label">Période de nuit (seuil 300h)</label>
-            <input type="text" id="rgInNightPer" value="${formatMinsHHMM(est.nightPer)}">
+            <input type="text" id="rgInNightPer" value="${formatMinsHHMM(inNightPerVal)}">
           </div>
         </div>
         <label class="checkbox-row" style="margin-top:2px;">
-          <input type="checkbox" id="rgInNightReached" ${cfg.nightThresholdReached ? 'checked' : ''}>
-          Seuil travail de nuit déjà atteint (156h ou 300h)
+          <input type="checkbox" id="rgInNightMidReached" ${est.nightMidManual ? 'checked' : ''}>
+          Seuil 156h (milieu de nuit) atteint
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="rgInNightPerReached" ${est.nightPerManual ? 'checked' : ''}>
+          Seuil 300h (période de nuit) atteint
         </label>
         <label class="checkbox-row">
           <input type="checkbox" id="rgInCasC" ${cfg.casC ? 'checked' : ''}>
@@ -14080,21 +14112,66 @@
       </div>
     `;
 
+    ['rgInRR', 'rgInRA', 'rgInPot', 'rgInNightMid', 'rgInNightPer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('blur', () => {
+        const res = parseHHMMToMinsStrict(el.value);
+        if (res.ok) {
+          el.value = formatMinsHHMM(res.mins);
+          el.style.borderColor = '';
+        } else {
+          el.style.borderColor = '#dc2626';
+          showToast(`⚠️ ${res.error}`);
+        }
+      });
+      el.addEventListener('input', () => { el.style.borderColor = ''; });
+    });
+
     rgEstModal.classList.add('open');
   }
 
   if (btnRgEstSave) {
     btnRgEstSave.addEventListener('click', () => {
+      const durFields = [
+        { id: 'rgInRR', key: 'rrMin', label: 'RR — Radio' },
+        { id: 'rgInRA', key: 'raMin', label: 'RA — RHR > 30h' },
+        { id: 'rgInPot', key: 'rgMin', label: 'HRG en cours' },
+        { id: 'rgInNightMid', key: 'nightMidMin', label: 'Milieu de nuit' },
+        { id: 'rgInNightPer', key: 'nightPerMin', label: 'Période de nuit' }
+      ];
+      const parsedVals = {};
+      for (let i = 0; i < durFields.length; i++) {
+        const f = durFields[i];
+        const el = document.getElementById(f.id);
+        const res = parseHHMMToMinsStrict(el ? el.value : '');
+        if (!res.ok) {
+          if (el) {
+            el.style.borderColor = '#dc2626';
+            el.focus();
+          }
+          showToast(`⚠️ ${f.label} : ${res.error}`);
+          return;
+        }
+        if (el) {
+          el.value = formatMinsHHMM(res.mins);
+          el.style.borderColor = '';
+        }
+        parsedVals[f.key] = res.mins;
+      }
+
       const rh = ensureRhState();
       const refDate = (document.getElementById('rgInRefDate') || {}).value || TODAY_KEY;
       rh.rgEst.refDate = refDate;
-      rh.rgEst.rrMin = parseHHMMToMins((document.getElementById('rgInRR') || {}).value);
-      rh.rgEst.raMin = parseHHMMToMins((document.getElementById('rgInRA') || {}).value);
-      rh.rgEst.rgMin = parseHHMMToMins((document.getElementById('rgInPot') || {}).value);
+      rh.rgEst.rrMin = parsedVals.rrMin;
+      rh.rgEst.raMin = parsedVals.raMin;
+      rh.rgEst.rgMin = parsedVals.rgMin;
       rh.rgEst.rgDays = Math.max(0, Number((document.getElementById('rgInDays') || {}).value) || 0);
-      rh.rgEst.nightMidMin = parseHHMMToMins((document.getElementById('rgInNightMid') || {}).value);
-      rh.rgEst.nightPerMin = parseHHMMToMins((document.getElementById('rgInNightPer') || {}).value);
-      rh.rgEst.nightThresholdReached = !!(document.getElementById('rgInNightReached') && document.getElementById('rgInNightReached').checked);
+      rh.rgEst.nightMidMin = parsedVals.nightMidMin;
+      rh.rgEst.nightPerMin = parsedVals.nightPerMin;
+      rh.rgEst.nightMidReached = !!(document.getElementById('rgInNightMidReached') && document.getElementById('rgInNightMidReached').checked);
+      rh.rgEst.nightPerReached = !!(document.getElementById('rgInNightPerReached') && document.getElementById('rgInNightPerReached').checked);
+      rh.rgEst.nightThresholdReached = rh.rgEst.nightMidReached || rh.rgEst.nightPerReached;
       rh.rgEst.casC = !!(document.getElementById('rgInCasC') && document.getElementById('rgInCasC').checked);
       saveState();
       if (currentAdminKey) refreshAdminBalances(currentAdminKey);
@@ -14115,6 +14192,8 @@
       rh.rgEst.rgDays = 0;
       rh.rgEst.nightMidMin = 0;
       rh.rgEst.nightPerMin = 0;
+      rh.rgEst.nightMidReached = false;
+      rh.rgEst.nightPerReached = false;
       rh.rgEst.nightThresholdReached = false;
       saveState();
       if (currentAdminKey) refreshAdminBalances(currentAdminKey);
