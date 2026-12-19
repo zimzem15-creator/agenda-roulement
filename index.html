@@ -2715,7 +2715,7 @@
 
   .admin-ddi-drawer {
     display: none;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
     padding: 8px;
     border-radius: 10px;
@@ -3630,6 +3630,153 @@
     color: #cbd5e1;
   }
 
+  /* === V1.17 : POINTAGE 31/32 (EVS) & CASES MJ01 / PU00 === */
+  .evs-flags-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+  }
+  .evs-flags-bar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .evs-flags-bar input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #2563eb;
+  }
+  body.dark-mode .evs-flags-bar {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  body.dark-mode .evs-flags-bar label {
+    color: #f1f5f9;
+  }
+  .rh-sum-card.is-evs {
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+  }
+  body.dark-mode .rh-sum-card.is-evs {
+    background: #172554;
+    border-color: #2563eb;
+  }
+  .evs-nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .evs-nav-selects {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+  }
+  .evs-nav-selects select {
+    width: auto;
+    padding: 6px 8px;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .evs-def-box {
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-left: 4px solid #2563eb;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.38;
+    color: #1e3a8a;
+  }
+  body.dark-mode .evs-def-box {
+    background: #172554;
+    border-color: #3b82f6;
+    color: #dbeafe;
+  }
+  .evs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .evs-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 9px;
+    border-radius: 9px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    text-align: left;
+  }
+  .evs-item:active {
+    transform: scale(0.97);
+  }
+  .evs-item.is-selected {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35);
+    background: #eff6ff;
+  }
+  .evs-item.is-full {
+    grid-column: 1 / -1;
+  }
+  .evs-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .evs-code-pill {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #1d4ed8;
+    background: #dbeafe;
+    border: 1px solid #93c5fd;
+    border-radius: 5px;
+    padding: 1px 6px;
+    letter-spacing: 0.3px;
+  }
+  .evs-item-val {
+    font-size: 15px;
+    font-weight: 900;
+    color: #0f172a;
+  }
+  .evs-item-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+  }
+  body.dark-mode .evs-item {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  body.dark-mode .evs-item.is-selected {
+    background: #172554;
+    border-color: #60a5fa;
+  }
+  body.dark-mode .evs-code-pill {
+    background: #1e3a8a;
+    color: #bfdbfe;
+    border-color: #3b82f6;
+  }
+  body.dark-mode .evs-item-val {
+    color: #f8fafc;
+  }
+  body.dark-mode .evs-item-sub {
+    color: #94a3b8;
+  }
+
 </style>
 </head>
 <body>
@@ -3688,13 +3835,14 @@
           <button type="button" class="admin-tile-main" id="btnAdminCetPose">CET</button>
         </div>
         <div class="admin-tile ddi-tile">
-          <button type="button" class="admin-tile-main" id="btnAdminDdiToggle">D / d / i ▾</button>
+          <button type="button" class="admin-tile-main" id="btnAdminDdiToggle">D / d / i / SU ▾</button>
         </div>
       </div>
       <div class="admin-ddi-drawer" id="adminDdiDrawer">
         <button type="button" class="admin-btn alt" data-admin="D">D (Dispo)</button>
         <button type="button" class="admin-btn alt" data-admin="d">d (dispo)</button>
         <button type="button" class="admin-btn alt" data-admin="i">i (Inact.)</button>
+        <button type="button" class="admin-btn alt" data-admin="SU">SU (Sans util.)</button>
       </div>
       <div class="admin-actions-row">
         <button type="button" class="admin-btn edit-tour-btn" id="btnAdminCreateTour">+ Créer tournée</button>
@@ -3983,6 +4131,12 @@
 
               <label class="checkbox-row"><input type="checkbox" id="chkModNotes"> RDV perso / Notes</label>
               <div class="rh-toggle-sub">Bloc mémo dans l'appui long et puces bleues sur le calendrier</div>
+
+              <label class="checkbox-row"><input type="checkbox" id="chkModKmFret"> Kilométrage &amp; Trafic fret</label>
+              <div class="rh-toggle-sub">Cartes km et tonnes-kilomètres (t·km) dans 📊</div>
+
+              <label class="checkbox-row"><input type="checkbox" id="chkModPointage3132"> Pointage 31/32 (EVS)</label>
+              <div class="rh-toggle-sub">Tuile Pointage 31/32 dans 📊 et cases MJ01 / PU00 dans le détail d'une tournée</div>
             </div>
           </div>
         </details>
@@ -4285,13 +4439,13 @@
 
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.16</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.17</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center; gap:8px;">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.16</span>
+        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.17</span>
         <button type="button" class="btn-feedback-inline" id="btnSendFeedbackFooter">💬 Bug / Idée</button>
       </div>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
@@ -4763,6 +4917,37 @@
   </div>
 </div>
 
+
+<!-- Modale Pointage 31/32 (EVS) -->
+<div class="modal-backdrop top-layer" id="evsModal">
+  <div class="modal-sheet" style="max-width:480px; width:95%;">
+    <div class="modal-header">
+      <div class="modal-title" id="evsModalTitle">📋 Pointage 31/32</div>
+      <button class="modal-close" data-close="evsModal">&times;</button>
+    </div>
+    <div class="modal-body" style="gap:10px;">
+      <div class="evs-nav-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnEvsPrevMonth">◀</button>
+        <div class="evs-nav-selects">
+          <select id="evsMonthSelect"></select>
+          <select id="evsYearSelect"></select>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnEvsNextMonth">▶</button>
+      </div>
+      <div class="evs-def-box" id="evsDefBox">
+        💡 <strong>Touche n'importe quel code</strong> ci-dessous pour afficher sa signification exacte.
+      </div>
+      <div class="evs-grid" id="evsStatsGrid"></div>
+      <div style="font-size:11.5px; color:#64748b; line-height:1.35;">
+        Estimation calculée depuis ton planning (PS/FS, EV/EVLOC/TAXI, coupures K, RHR, dimanches/fêtes, SU et cases MJ01/PU00 cochées).
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" data-close="evsModal">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -5065,7 +5250,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.16';
+  const APP_VERSION = 'V1.17';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5075,7 +5260,9 @@
       rh077: true,
       viaBs: true,
       compoKvb: true,
-      notes: true
+      notes: true,
+      kmFret: true,
+      pointage3132: true
     };
   }
 
@@ -5088,7 +5275,9 @@
       rh077: raw.rh077 !== false,
       viaBs: raw.viaBs !== false,
       compoKvb: raw.compoKvb !== false,
-      notes: raw.notes !== false
+      notes: raw.notes !== false,
+      kmFret: raw.kmFret !== false,
+      pointage3132: raw.pointage3132 !== false
     };
   }
 
@@ -5234,6 +5423,7 @@
       viaBsNoRoute: [],
       viaBsNoRouteKm: {},
       viaBsHideNoRoute: true,
+      evsFlags: {},
       features: makeDefaultFeatures(),
       rh: makeDefaultRhState()
     };
@@ -5257,6 +5447,7 @@
             viaBsNoRoute: Array.isArray(parsed.viaBsNoRoute) ? parsed.viaBsNoRoute : [],
             viaBsNoRouteKm: (parsed.viaBsNoRouteKm && typeof parsed.viaBsNoRouteKm === 'object') ? parsed.viaBsNoRouteKm : {},
             viaBsHideNoRoute: parsed.viaBsHideNoRoute !== false,
+            evsFlags: (parsed.evsFlags && typeof parsed.evsFlags === 'object') ? parsed.evsFlags : {},
             features: normalizeFeatures(parsed.features),
             rh: normalizeRhState(parsed.rh)
           };
@@ -8235,6 +8426,31 @@
         }
         dayDetailBody.appendChild(blk);
       });
+
+      if (isFeatureEnabled('pointage3132') && toursToShow.length > 0) {
+        if (!state.evsFlags || typeof state.evsFlags !== 'object') state.evsFlags = {};
+        const curFlags = state.evsFlags[key] || {};
+        const flagsBar = document.createElement('div');
+        flagsBar.className = 'evs-flags-bar';
+        flagsBar.innerHTML = `
+          <label><input type="checkbox" data-evs-flag="mj01" ${curFlags.mj01 ? 'checked' : ''}> <strong>MJ01</strong> — Modif. commande</label>
+          <label><input type="checkbox" data-evs-flag="pu00" ${curFlags.pu00 ? 'checked' : ''}> <strong>PU00</strong> — Panier non utilisé</label>
+        `;
+        flagsBar.querySelectorAll('input[data-evs-flag]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            if (!state.evsFlags || typeof state.evsFlags !== 'object') state.evsFlags = {};
+            const obj = Object.assign({}, state.evsFlags[key] || {});
+            obj[chk.dataset.evsFlag] = !!chk.checked;
+            if (!obj.mj01 && !obj.pu00) delete state.evsFlags[key];
+            else state.evsFlags[key] = obj;
+            saveState();
+            showToast(chk.checked
+              ? (chk.dataset.evsFlag === 'mj01' ? 'MJ01 coché pour cette journée' : 'PU00 coché pour cette journée')
+              : (chk.dataset.evsFlag === 'mj01' ? 'MJ01 retiré' : 'PU00 retiré'));
+          });
+        });
+        dayDetailBody.appendChild(flagsBar);
+      }
     }
     if (btnDayDetailRevert) {
       btnDayDetailRevert.style.display = isDayModifiedFromCycle(dateObj) ? 'inline-flex' : 'none';
@@ -10325,6 +10541,7 @@
       { v: 'STATUS:D', l: 'D (Dispo)' },
       { v: 'STATUS:d', l: 'd (dispo)' },
       { v: 'STATUS:i', l: 'i (Inact.)' },
+      { v: 'STATUS:SU', l: 'SU (Sans util.)' },
       { v: 'STATUS:RM', l: 'RM' },
       { v: 'STATUS:CA', l: 'CA' }
     ];
@@ -11903,6 +12120,7 @@
           state.viaBsNoRoute = Array.isArray(parsed.viaBsNoRoute) ? parsed.viaBsNoRoute : [];
           state.viaBsNoRouteKm = (parsed.viaBsNoRouteKm && typeof parsed.viaBsNoRouteKm === 'object') ? parsed.viaBsNoRouteKm : {};
           state.viaBsHideNoRoute = parsed.viaBsHideNoRoute !== false;
+          state.evsFlags = (parsed.evsFlags && typeof parsed.evsFlags === 'object') ? parsed.evsFlags : {};
           state.features = normalizeFeatures(parsed.features);
           state.rh = normalizeRhState(parsed.rh);
           saveState();
@@ -15293,7 +15511,7 @@
     return (mRet.startAbs - mOut.endAbs) < 540; // RHR < 9h00
   }
 
-  const GPT_NON_BREAKING_STATUSES = ['CA', 'RF', 'RG', 'RM', 'AH', 'JFC1', 'JFC2', 'CET', 'D', 'd'];
+  const GPT_NON_BREAKING_STATUSES = ['CA', 'RF', 'RG', 'RM', 'AH', 'JFC1', 'JFC2', 'CET', 'D', 'd', 'SU'];
 
   function isGptWorkingDay(dateObj) {
     const d = getDayData(dateObj);
@@ -16636,6 +16854,7 @@
         blankBtn('~RG (Estimation)', 'is-full is-est');
       }
 
+      appendPointage3132SummaryCard();
       appendMileageSummaryCard(y);
 
       const initBtn = document.createElement('button');
@@ -16758,6 +16977,7 @@
       });
     }
 
+    appendPointage3132SummaryCard();
     appendMileageSummaryCard(y);
   }
 
@@ -16844,7 +17064,7 @@
   }
 
   function appendMileageSummaryCard(displayYear) {
-    if (!rhSummaryGrid) return;
+    if (!rhSummaryGrid || !isFeatureEnabled('kmFret')) return;
     const stats = computeMileageStats(displayYear);
     const fmt = (v) => v > 0 ? formatKmVal(v) : '0 km';
     const card = document.createElement('div');
@@ -16896,6 +17116,392 @@
     rhSummaryGrid.appendChild(tkmCard);
   }
 
+
+  // =========================================================================
+  // POINTAGE 31/32 (EVS MENSUEL + CODES CLIQUABLES)
+  // =========================================================================
+  const EVS_CODE_DEFS = {
+    DJT: {
+      title: 'DJT — Durée Journalière de Travail (Prime présence)',
+      desc: "Cumul des durées de service (PS → FS), déduction faite des coupures (K) et de la moitié des temps En-Voiture (MI-TEMPS). Correspond au total « Prime présence durée » en bas de l'État 31."
+    },
+    'EN-VO': {
+      title: 'EN-VO — Temps En-Voiture & MI-TEMPS',
+      desc: "Temps passé en voyageur (EV, EVLOC, TAXI). La moitié (MI-TEMPS) est déduite de la DJT sur l'État 31."
+    },
+    JSU: {
+      title: 'JSU — Journées Sans Utilisation (SU)',
+      desc: "Nombre de journées posées en statut SU (à disposition sans commande de train). Compte dans les jours de présence de l'État 31."
+    },
+    AW01: {
+      title: "AW01 — Allocation de déplacement jusqu'à la 5e heure",
+      desc: "Heures de déplacement en service route (RHR) comprises entre la 1re et la 5e heure de chaque découché (5 h max par RHR)."
+    },
+    AW02: {
+      title: 'AW02 — Allocation de déplacement au-delà de la 5e heure',
+      desc: "Heures de déplacement en service route (RHR) dépassant la 5e heure, de la PS aller jusqu'à la FS retour à résidence."
+    },
+    NW00: {
+      title: 'NW00 — Allocation de nuit (déplacement service route)',
+      desc: "Heures de déplacement (RHR) comprises entre 21h00 et 06h00 sur toute la durée du découché (PS aller → FS retour)."
+    },
+    NN00: {
+      title: 'NN00 — Indemnité de nuit (service route)',
+      desc: "Heures de service travaillées comprises dans la plage de nuit 21h00 – 06h00."
+    },
+    MN00: {
+      title: 'MN00 — Indemnité supplémentaire de milieu de nuit',
+      desc: "Heures de service travaillées comprises dans la plage de milieu de nuit 00h30 – 04h30."
+    },
+    DR00: {
+      title: 'DR00 — Indemnité Dimanches et Fêtes (service route)',
+      desc: "Heures de service travaillées un dimanche ou un jour férié."
+    },
+    MJ01: {
+      title: 'MJ01 — Modification de commande (personnel roulant)',
+      desc: "Nombre de journées où tu as coché « MJ01 — Modif. commande » dans le détail d'une tournée (modification à la résidence pour circonstances accidentelles)."
+    },
+    PU00: {
+      title: 'PU00 — Allocation pour panier non utilisé (service route)',
+      desc: "Nombre de journées où tu as coché « PU00 — Panier non utilisé » dans le détail d'une tournée."
+    }
+  };
+
+  function computeNightPeriodSpanMins(startAbsMins, endAbsMins) {
+    if (endAbsMins <= startAbsMins) return 0;
+    const overlap = (a1, a2, b1, b2) => Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
+    const firstDay = Math.floor(startAbsMins / 1440);
+    const lastDay = Math.floor((endAbsMins - 1) / 1440);
+    let total = 0;
+    for (let d = firstDay; d <= lastDay; d++) {
+      const base = d * 1440;
+      total += overlap(startAbsMins, endAbsMins, base, base + 360);
+      total += overlap(startAbsMins, endAbsMins, base + 1260, base + 1440);
+    }
+    return total;
+  }
+
+  function computeEvsMonthStats(year, month0) {
+    const daysInMo = new Date(year, month0 + 1, 0).getDate();
+    let workDays = 0;
+    let totalTours = 0;
+    let totalDjtMins = 0;
+    let totalEnVoMins = 0;
+    let totalMiTempsMins = 0;
+    let jsuCount = 0;
+    let rhrCount = 0;
+    let aw01Hours = 0;
+    let aw02Hours = 0;
+    let nw00Mins = 0;
+    let nn00Mins = 0;
+    let mn00Mins = 0;
+    let dr00Mins = 0;
+    let mj01Count = 0;
+    let pu00Count = 0;
+
+    const flagsMap = (state.evsFlags && typeof state.evsFlags === 'object') ? state.evsFlags : {};
+
+    for (let d = 1; d <= daysInMo; d++) {
+      const dt = new Date(year, month0, d);
+      const k = toKey(dt);
+      const data = getDayData(dt);
+      const fl = flagsMap[k];
+      if (fl && fl.mj01) mj01Count++;
+      if (fl && fl.pu00) pu00Count++;
+
+      if (data && data.kind === 'STATUS' && data.code === 'SU') {
+        jsuCount++;
+      }
+
+      if (data && data.kind === 'TOURS' && Array.isArray(data.tours)) {
+        const validTours = data.tours.filter(Boolean);
+        if (validTours.length > 0) workDays++;
+
+        validTours.forEach((t, slotIdx) => {
+          totalTours++;
+          const m = getTourIntervalMetrics(t, 0);
+          if (!m) return;
+
+          let tourEnVo = 0;
+          (Array.isArray(t.steps) ? t.steps : []).forEach(st => {
+            if (!st || (st.type !== 'EV' && st.type !== 'EVLOC' && st.type !== 'TAXI')) return;
+            const dM = timeToMinutes(st.depTime);
+            const aM = timeToMinutes(st.arrTime);
+            if (dM !== null && aM !== null) {
+              let dur = aM - dM;
+              if (dur < 0) dur += 1440;
+              tourEnVo += dur;
+            }
+          });
+          const tourMiTemps = Math.floor(tourEnVo / 2);
+          const tourDjt = Math.max(0, m.effMins - tourMiTemps);
+
+          totalEnVoMins += tourEnVo;
+          totalMiTempsMins += tourMiTemps;
+          totalDjtMins += tourDjt;
+
+          nn00Mins += computeNightPeriodOverlapMins(m.psM, m.endRel);
+          mn00Mins += computeNightOverlapMins(m.psM, m.endRel);
+
+          // Dimanches & Fêtes (DR00)
+          const isSunOrHol = (dObj) => dObj.getDay() === 0 || !!getHolidayByDateKey(toKey(dObj));
+          const part1End = Math.min(m.endRel, 1440);
+          if (part1End > m.psM && isSunOrHol(dt)) {
+            dr00Mins += (part1End - m.psM);
+          }
+          if (m.endRel > 1440) {
+            const nextDt = addDays(dt, 1);
+            if (isSunOrHol(nextDt)) {
+              dr00Mins += (m.endRel - 1440);
+            }
+          }
+
+          // Déplacement RHR (AW01, AW02, NW00) compté sur la tournée retour
+          if (isRHRPlace(t.psPlace)) {
+            const out = findMatchingOutboundRhr(dt, slotIdx, t);
+            if (out && out.metrics) {
+              rhrCount++;
+              const dayDiff = Math.round((Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()) - Date.UTC(out.dateObj.getFullYear(), out.dateObj.getMonth(), out.dateObj.getDate())) / 86400000);
+              const startAbs = out.metrics.psM;
+              const endAbs = dayDiff * 1440 + m.endRel;
+              if (endAbs > startAbs) {
+                const spanHours = Math.round((endAbs - startAbs) / 60);
+                aw01Hours += Math.min(5, spanHours);
+                aw02Hours += Math.max(0, spanHours - 5);
+                nw00Mins += computeNightPeriodSpanMins(startAbs, endAbs);
+              }
+            }
+          }
+        });
+      }
+    }
+
+    return {
+      year,
+      month0,
+      workDays,
+      totalTours,
+      totalDjtMins,
+      totalEnVoMins,
+      totalMiTempsMins,
+      jsuCount,
+      rhrCount,
+      aw01Hours,
+      aw02Hours,
+      nw00Hours: Math.round(nw00Mins / 60),
+      nw00Mins,
+      nn00Hours: Math.round(nn00Mins / 60),
+      nn00Mins,
+      mn00Hours: Math.round(mn00Mins / 60),
+      mn00Mins,
+      dr00Hours: Math.round(dr00Mins / 60),
+      dr00Mins,
+      mj01Count,
+      pu00Count
+    };
+  }
+
+  function getDefaultEvsMonthYear() {
+    const now = fromKey(TODAY_KEY);
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return { year: prev.getFullYear(), month0: prev.getMonth() };
+  }
+
+  function appendPointage3132SummaryCard() {
+    if (!rhSummaryGrid || !isFeatureEnabled('pointage3132')) return;
+    const def = getDefaultEvsMonthYear();
+    const st = computeEvsMonthStats(def.year, def.month0);
+    const monthLbl = `${MONTHS_SHORT[def.month0]} ${def.year}`;
+    const parts = [formatMinsHHMM(st.totalDjtMins)];
+    if (st.rhrCount > 0) parts.push(`${st.rhrCount} RHR`);
+    if (st.jsuCount > 0) parts.push(`${st.jsuCount} JSU`);
+    if (st.mj01Count > 0) parts.push(`${st.mj01Count} MJ01`);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rh-sum-card is-full is-evs';
+    btn.innerHTML = `
+      <div class="rh-sum-head">
+        <span class="rh-sum-code">📋 Pointage 31/32</span>
+        <span class="rh-sum-val">${monthLbl}</span>
+      </div>
+      <div class="rh-sum-sub">${parts.join(' • ')} — toucher pour contrôler ou voir l'historique</div>
+    `;
+    btn.addEventListener('click', () => openEvsModal(def.year, def.month0));
+    rhSummaryGrid.appendChild(btn);
+  }
+
+  const evsModal = document.getElementById('evsModal');
+  const evsMonthSelect = document.getElementById('evsMonthSelect');
+  const evsYearSelect = document.getElementById('evsYearSelect');
+  const evsStatsGrid = document.getElementById('evsStatsGrid');
+  const evsDefBox = document.getElementById('evsDefBox');
+  let activeEvsYear = getDefaultEvsMonthYear().year;
+  let activeEvsMonth0 = getDefaultEvsMonthYear().month0;
+  let activeEvsSelectedCode = null;
+
+  function populateEvsSelectors(year, month0) {
+    if (evsMonthSelect) {
+      evsMonthSelect.innerHTML = '';
+      MONTHS_FR.forEach((mName, idx) => {
+        const o = document.createElement('option');
+        o.value = String(idx);
+        o.textContent = mName;
+        if (idx === month0) o.selected = true;
+        evsMonthSelect.appendChild(o);
+      });
+    }
+    if (evsYearSelect) {
+      const curY = Number(TODAY_KEY.slice(0, 4));
+      const minY = Math.min(curY - 3, year - 1);
+      const maxY = Math.max(curY + 1, year);
+      evsYearSelect.innerHTML = '';
+      for (let y = minY; y <= maxY; y++) {
+        const o = document.createElement('option');
+        o.value = String(y);
+        o.textContent = String(y);
+        if (y === year) o.selected = true;
+        evsYearSelect.appendChild(o);
+      }
+    }
+  }
+
+  function renderEvsModalContent() {
+    if (!evsStatsGrid) return;
+    const st = computeEvsMonthStats(activeEvsYear, activeEvsMonth0);
+    const titleEl = document.getElementById('evsModalTitle');
+    if (titleEl) titleEl.textContent = `📋 Pointage 31/32 — ${MONTHS_FR[activeEvsMonth0]} ${activeEvsYear}`;
+
+    const rows = [
+      {
+        code: 'DJT',
+        val: formatMinsHHMM(st.totalDjtMins),
+        sub: `${st.workDays} j travaillé${st.workDays > 1 ? 's' : ''} (${st.totalTours} tournée${st.totalTours > 1 ? 's' : ''})`,
+        full: true
+      },
+      {
+        code: 'EN-VO',
+        val: formatMinsHHMM(st.totalEnVoMins),
+        sub: `Mi-temps : ${formatMinsHHMM(st.totalMiTempsMins)}`
+      },
+      {
+        code: 'JSU',
+        val: `${st.jsuCount} j`,
+        sub: 'Journées SU'
+      },
+      {
+        code: 'AW01',
+        val: `${st.aw01Hours} h`,
+        sub: `${st.rhrCount} RHR (≤ 5e h)`
+      },
+      {
+        code: 'AW02',
+        val: `${st.aw02Hours} h`,
+        sub: 'RHR (> 5e h)'
+      },
+      {
+        code: 'NW00',
+        val: `${st.nw00Hours} h`,
+        sub: `Dépl. nuit (${formatMinsHHMM(st.nw00Mins)})`
+      },
+      {
+        code: 'NN00',
+        val: `${st.nn00Hours} h`,
+        sub: `Nuit 21h–06h (${formatMinsHHMM(st.nn00Mins)})`
+      },
+      {
+        code: 'MN00',
+        val: `${st.mn00Hours} h`,
+        sub: `Milieu nuit (${formatMinsHHMM(st.mn00Mins)})`
+      },
+      {
+        code: 'DR00',
+        val: `${st.dr00Hours} h`,
+        sub: `Dim./Fêtes (${formatMinsHHMM(st.dr00Mins)})`
+      },
+      {
+        code: 'MJ01',
+        val: String(st.mj01Count),
+        sub: 'Modif. commande'
+      },
+      {
+        code: 'PU00',
+        val: String(st.pu00Count),
+        sub: 'Panier non utilisé'
+      }
+    ];
+
+    evsStatsGrid.innerHTML = '';
+    rows.forEach(r => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'evs-item' + (r.full ? ' is-full' : '') + (activeEvsSelectedCode === r.code ? ' is-selected' : '');
+      btn.innerHTML = `
+        <div class="evs-item-top">
+          <span class="evs-code-pill">${r.code}</span>
+          <span class="evs-item-val">${r.val}</span>
+        </div>
+        <div class="evs-item-sub">${r.sub}</div>
+      `;
+      btn.addEventListener('click', () => {
+        activeEvsSelectedCode = r.code;
+        const info = EVS_CODE_DEFS[r.code];
+        if (evsDefBox && info) {
+          evsDefBox.innerHTML = `<strong>${info.title}</strong><br>${info.desc}`;
+        }
+        evsStatsGrid.querySelectorAll('.evs-item').forEach(el => el.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+      });
+      evsStatsGrid.appendChild(btn);
+    });
+  }
+
+  function openEvsModal(year, month0) {
+    const def = getDefaultEvsMonthYear();
+    activeEvsYear = (typeof year === 'number') ? year : def.year;
+    activeEvsMonth0 = (typeof month0 === 'number') ? month0 : def.month0;
+    activeEvsSelectedCode = null;
+    if (evsDefBox) {
+      evsDefBox.innerHTML = `💡 <strong>Touche n'importe quel code</strong> ci-dessous pour afficher sa signification exacte.`;
+    }
+    populateEvsSelectors(activeEvsYear, activeEvsMonth0);
+    renderEvsModalContent();
+    if (evsModal) evsModal.classList.add('open');
+  }
+
+  const btnEvsPrev = document.getElementById('btnEvsPrevMonth');
+  const btnEvsNext = document.getElementById('btnEvsNextMonth');
+  if (btnEvsPrev) {
+    btnEvsPrev.addEventListener('click', () => {
+      const d = new Date(activeEvsYear, activeEvsMonth0 - 1, 1);
+      activeEvsYear = d.getFullYear();
+      activeEvsMonth0 = d.getMonth();
+      populateEvsSelectors(activeEvsYear, activeEvsMonth0);
+      renderEvsModalContent();
+    });
+  }
+  if (btnEvsNext) {
+    btnEvsNext.addEventListener('click', () => {
+      const d = new Date(activeEvsYear, activeEvsMonth0 + 1, 1);
+      activeEvsYear = d.getFullYear();
+      activeEvsMonth0 = d.getMonth();
+      populateEvsSelectors(activeEvsYear, activeEvsMonth0);
+      renderEvsModalContent();
+    });
+  }
+  if (evsMonthSelect) {
+    evsMonthSelect.addEventListener('change', () => {
+      activeEvsMonth0 = Number(evsMonthSelect.value) || 0;
+      renderEvsModalContent();
+    });
+  }
+  if (evsYearSelect) {
+    evsYearSelect.addEventListener('change', () => {
+      activeEvsYear = Number(evsYearSelect.value) || Number(TODAY_KEY.slice(0, 4));
+      renderEvsModalContent();
+    });
+  }
+
   // Boutons « Bug / Idée » (mailto pré-rempli vers agenda-roulement@outlook.fr)
   function openFeedbackEmail() {
     const email = 'agenda-roulement@outlook.fr';
@@ -16944,7 +17550,7 @@ Navigateur : ${ua}`
 
     // 1. Tuiles 📊 & RH077 en haut
     const btnRhSumTop = document.getElementById('btnRhSummary');
-    if (btnRhSumTop) btnRhSumTop.style.display = (f.rhCounters || f.rgEst) ? '' : 'none';
+    if (btnRhSumTop) btnRhSumTop.style.display = (f.rhCounters || f.rgEst || f.kmFret || f.pointage3132) ? '' : 'none';
     const btnRh077Top = document.getElementById('btnRh077');
     if (btnRh077Top) btnRh077Top.style.display = f.rh077 ? '' : 'none';
 
@@ -16983,7 +17589,9 @@ Navigateur : ${ua}`
       ['chkModRh077', 'rh077'],
       ['chkModViaBs', 'viaBs'],
       ['chkModCompoKvb', 'compoKvb'],
-      ['chkModNotes', 'notes']
+      ['chkModNotes', 'notes'],
+      ['chkModKmFret', 'kmFret'],
+      ['chkModPointage3132', 'pointage3132']
     ];
     modMap.forEach(([id, prop]) => {
       const chk = document.getElementById(id);
@@ -16998,7 +17606,9 @@ Navigateur : ${ua}`
       ['chkModRh077', 'rh077'],
       ['chkModViaBs', 'viaBs'],
       ['chkModCompoKvb', 'compoKvb'],
-      ['chkModNotes', 'notes']
+      ['chkModNotes', 'notes'],
+      ['chkModKmFret', 'kmFret'],
+      ['chkModPointage3132', 'pointage3132']
     ];
     modMap.forEach(([id, prop]) => {
       const chk = document.getElementById(id);
@@ -17022,6 +17632,8 @@ Navigateur : ${ua}`
         f.viaBs = false;
         f.compoKvb = false;
         f.notes = false;
+        f.kmFret = false;
+        f.pointage3132 = false;
         saveState();
         applyFeatureFlags();
         rerenderVisibleMonths();
