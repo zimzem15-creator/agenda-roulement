@@ -1792,6 +1792,47 @@
     font-weight: 800;
     color: #0f172a;
   }
+  .compo-em-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .compo-em-chks {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .compo-em-grid input[type="text"] {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 7px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #f8fafc;
+    box-sizing: border-box;
+  }
+  .compo-em-grid .compo-em-col1 {
+    grid-column: 1 / 2;
+  }
+  .compo-em-grid .compo-em-full {
+    grid-column: 1 / -1;
+  }
+  .compo-modes-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  body.dark-mode .compo-em-grid input[type="text"] {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: #475569;
+  }
   .compo-inline-btns {
     display: flex;
     gap: 6px;
@@ -4244,13 +4285,13 @@
 
         <hr style="border:none; border-top:1px solid #e5e7eb; width:100%;">
         <button class="btn btn-danger" id="btnClearAll">Tout réinitialiser (vider l'application)</button>
-        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.14</div>
+        <div class="app-version-tag" style="text-align:center; margin-top:4px;">Agenda Roulement • V1.16</div>
       </div>
     </div>
 
     <div class="modal-footer" style="justify-content:space-between; align-items:center; gap:8px;">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.14</span>
+        <span class="app-version-tag" id="settingsVersionTag">Agenda Roulement • V1.16</span>
         <button type="button" class="btn-feedback-inline" id="btnSendFeedbackFooter">💬 Bug / Idée</button>
       </div>
       <button class="btn btn-secondary" data-close="settingsModal">Fermer</button>
@@ -5024,7 +5065,7 @@
   // =========================================================================
   // 3. STOCKAGE LOCAL
   // =========================================================================
-  const APP_VERSION = 'V1.14';
+  const APP_VERSION = 'V1.16';
   const STORAGE_KEY = 'agenda_roulement_v11';
 
   function makeDefaultFeatures() {
@@ -5392,27 +5433,68 @@
     return normalizeDayData(getCycleEntry(dateObj));
   }
 
-  function formatCompoLine(step) {
-    const parts = [];
-    if (step.loc && step.loc.trim()) parts.push(step.loc.trim());
-    if (step.hlp) {
-      parts.push('HLP');
-    } else {
-      if (step.wagons && step.wagons.trim()) {
-        const w = step.wagons.trim();
-        parts.push(/v$/i.test(w) ? w : w + 'v');
-      }
-      if (step.length && step.length.trim()) {
-        const l = step.length.trim();
-        parts.push(/m$/i.test(l) ? l : l + 'm');
-      }
-      if (step.mass && step.mass.trim()) {
-        const m = step.mass.trim();
-        parts.push(/t$/i.test(m) ? m : m + 't');
-      }
-      if (step.kvb && step.kvb.trim()) parts.push(step.kvb.trim());
+  function parseCvList(raw) {
+    if (!raw) return [];
+    return String(raw).trim().split(/[\s,;·]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+  }
+
+  function parseTrainMassTonnes(step) {
+    if (!step || step.type !== 'TRAIN') return 0;
+    if (step.hlp || step.tm) return 0;
+    const raw = String(step.mass || '').trim().replace(/t$/i, '').replace(',', '.').replace(/\s+/g, '');
+    if (!raw) return 0;
+    const n = Number(raw);
+    return (isFinite(n) && n > 0) ? n : 0;
+  }
+
+  function formatTkmVal(tkm) {
+    const v = Number(tkm) || 0;
+    if (v <= 0) return '0 t·km';
+    if (v >= 1000000) {
+      return `${(v / 1000000).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Mt·km`;
     }
-    return parts.join(' ');
+    return `${Math.round(v).toLocaleString('fr-FR')} t·km`;
+  }
+
+  function formatCompoLine(step) {
+    if (!step) return '';
+    const em1 = String(step.loc || '').trim().toUpperCase();
+    const em2 = step.um ? String(step.loc2 || '').trim().toUpperCase() : '';
+    const cvArr = step.cv ? parseCvList(step.cvList) : [];
+
+    const emParts = [];
+    if (em1 && em2) emParts.push(`UM ${em1}/${em2}`);
+    else if (em1) emParts.push(`EM ${em1}`);
+    else if (em2) emParts.push(`EM ${em2}`);
+
+    if (cvArr.length) emParts.push(`CV : ${cvArr.join(' · ')}`);
+
+    if (step.hlp) {
+      return emParts.length ? `HLP — ${emParts.join(' • ')}` : 'HLP';
+    }
+    if (step.tm) {
+      return emParts.length ? `TM — ${emParts.join(' • ')}` : 'TM';
+    }
+
+    const loadParts = [];
+    if (step.wagons && String(step.wagons).trim()) {
+      const w = String(step.wagons).trim();
+      loadParts.push(/v$/i.test(w) ? w : w + 'v');
+    }
+    if (step.length && String(step.length).trim()) {
+      const l = String(step.length).trim();
+      loadParts.push(/m$/i.test(l) ? l : l + 'm');
+    }
+    if (step.mass && String(step.mass).trim()) {
+      const m = String(step.mass).trim();
+      loadParts.push(/t$/i.test(m) ? m : m + 't');
+    }
+    if (step.kvb && String(step.kvb).trim()) loadParts.push(String(step.kvb).trim());
+
+    const all = [];
+    if (emParts.length) all.push(emParts.join(' • '));
+    if (loadParts.length) all.push(loadParts.join(' '));
+    return all.join('  |  ');
   }
 
   function normalizeStationCode(raw) {
@@ -5756,7 +5838,7 @@
         if (isFeatureEnabled('viaBs') && !isTemplateView && detailCtx && detailCtx.key && !hideNoViaOnTrain) {
           const viaBtn = document.createElement('button');
           viaBtn.type = 'button';
-          const curViaBs = String(st.viaBs || '').trim();
+          const curViaBs = String(st.viaBs || '').trim().toUpperCase();
           const kmTxt = effKmCheck !== null ? formatKmVal(effKmCheck) : '';
           viaBtn.className = 'viabs-trigger' + ((curViaBs || kmTxt) ? ' has-value' : '');
           if (curViaBs && kmTxt) viaBtn.textContent = `(${curViaBs} · ${kmTxt})`;
@@ -5775,11 +5857,11 @@
 
         blk.appendChild(line);
         const hasCompoData = (stepObj) => {
-          const raw = formatCompoLine(stepObj) || [stepObj.loc, stepObj.wagons, stepObj.length, stepObj.mass, stepObj.kvb].filter(Boolean).join(' ').trim();
+          const raw = formatCompoLine(stepObj) || [stepObj.loc, stepObj.loc2, stepObj.cvList, stepObj.wagons, stepObj.length, stepObj.mass, stepObj.kvb].filter(Boolean).join(' ').trim();
           return Boolean(raw);
         };
         const getCompoDisplayText = (stepObj) => {
-          const raw = formatCompoLine(stepObj) || [stepObj.loc, stepObj.wagons, stepObj.length, stepObj.mass, stepObj.kvb].filter(Boolean).join(' ').trim();
+          const raw = formatCompoLine(stepObj) || [stepObj.loc, stepObj.loc2, stepObj.cvList, stepObj.wagons, stepObj.length, stepObj.mass, stepObj.kvb].filter(Boolean).join(' ').trim();
           return raw || 'Composition non remplie';
         };
         const syncTrainBulletColor = (stepObj) => {
@@ -5817,17 +5899,30 @@
           formEl = document.createElement('div');
           formEl.className = 'compo-inline-form';
           formEl.innerHTML = `
-            <div class="compo-inline-grid">
-              <input type="text" data-field="loc" placeholder="Loc (ex: 27032)" value="${escapeAttr(st.loc)}">
+            <div class="compo-em-grid">
+              <input type="text" class="compo-em-col1" data-field="loc" placeholder="EM (ex: 27032)" value="${escapeAttr(st.loc)}">
+              <div class="compo-em-chks">
+                <label class="compo-inline-hlp"><input type="checkbox" data-field="um" ${st.um ? 'checked' : ''}> UM</label>
+                <label class="compo-inline-hlp" data-role="cv-label"><input type="checkbox" data-field="cv" ${st.cv ? 'checked' : ''}> CV</label>
+              </div>
+              <input type="text" class="compo-em-col1" data-field="loc2" placeholder="2e EM (UM)" value="${escapeAttr(st.loc2)}" style="display:${st.um ? 'block' : 'none'};">
+              <input type="text" class="compo-em-full" data-field="cvList" placeholder="EM en CV séparés par espace (ex: 37012 37018)" value="${escapeAttr(st.cvList)}" style="display:${st.cv ? 'block' : 'none'};">
+            </div>
+            <div class="compo-inline-grid" data-role="load-grid" style="display:${(st.hlp || st.tm) ? 'none' : 'grid'};">
               <input type="text" data-field="wagons" placeholder="Wagons (ex: 32)" value="${escapeAttr(st.wagons)}">
               <input type="text" data-field="length" placeholder="Long.(m)" value="${escapeAttr(st.length)}">
               <input type="text" data-field="mass" placeholder="Masse(t)" value="${escapeAttr(st.mass)}">
               <input type="text" data-field="kvb" placeholder="KVB (ex: 070)" value="${escapeAttr(st.kvb)}">
             </div>
             <div class="compo-inline-actions">
-              <label class="compo-inline-hlp">
-                <input type="checkbox" data-field="hlp" ${st.hlp ? 'checked' : ''}> HLP
-              </label>
+              <div class="compo-modes-wrap">
+                <label class="compo-inline-hlp">
+                  <input type="checkbox" data-field="hlp" ${st.hlp ? 'checked' : ''}> HLP
+                </label>
+                <label class="compo-inline-hlp">
+                  <input type="checkbox" data-field="tm" ${st.tm ? 'checked' : ''}> TM
+                </label>
+              </div>
               <div class="compo-inline-btns">
                 <button type="button" class="btn btn-secondary btn-sm" data-act="cancel">Annuler</button>
                 <button type="button" class="btn btn-primary btn-sm" data-act="save">Enregistrer</button>
@@ -5835,15 +5930,61 @@
             </div>
           `;
 
+          const fUm = formEl.querySelector('[data-field="um"]');
+          const fCv = formEl.querySelector('[data-field="cv"]');
+          const fCvLbl = formEl.querySelector('[data-role="cv-label"]');
+          const fLoc2 = formEl.querySelector('[data-field="loc2"]');
+          const fCvList = formEl.querySelector('[data-field="cvList"]');
+          const fLoadGrid = formEl.querySelector('[data-role="load-grid"]');
+          const fHlp = formEl.querySelector('[data-field="hlp"]');
+          const fTm = formEl.querySelector('[data-field="tm"]');
+
+          const syncCompoFormVisibility = () => {
+            const isHlp = !!fHlp.checked;
+            const isTm = !!fTm.checked;
+            const isUm = !!fUm.checked;
+            if (isHlp && isUm) {
+              fCv.checked = false;
+              fCv.disabled = true;
+              if (fCvLbl) fCvLbl.style.opacity = '0.45';
+            } else {
+              fCv.disabled = false;
+              if (fCvLbl) fCvLbl.style.opacity = '1';
+            }
+            fLoc2.style.display = isUm ? 'block' : 'none';
+            fCvList.style.display = fCv.checked ? 'block' : 'none';
+            fCvList.placeholder = isHlp
+              ? '1 EM en CV max (HLP)'
+              : `EM en CV séparés par espace (max ${isUm ? 7 : 8})`;
+            fLoadGrid.style.display = (isHlp || isTm) ? 'none' : 'grid';
+          };
+
+          fUm.addEventListener('change', syncCompoFormVisibility);
+          fCv.addEventListener('change', syncCompoFormVisibility);
+          fHlp.addEventListener('change', () => {
+            if (fHlp.checked) fTm.checked = false;
+            syncCompoFormVisibility();
+          });
+          fTm.addEventListener('change', () => {
+            if (fTm.checked) fHlp.checked = false;
+            syncCompoFormVisibility();
+          });
+
           const openInlineForm = (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
             formEl.querySelector('[data-field="loc"]').value = st.loc || '';
+            fUm.checked = !!st.um;
+            fLoc2.value = st.loc2 || '';
+            fCv.checked = !!st.cv;
+            fCvList.value = st.cvList || '';
             formEl.querySelector('[data-field="wagons"]').value = st.wagons || '';
             formEl.querySelector('[data-field="length"]').value = st.length || '';
             formEl.querySelector('[data-field="mass"]').value = st.mass || '';
             formEl.querySelector('[data-field="kvb"]').value = st.kvb || '';
-            formEl.querySelector('[data-field="hlp"]').checked = !!st.hlp;
+            fHlp.checked = !!st.hlp;
+            fTm.checked = !!st.tm && !st.hlp;
+            syncCompoFormVisibility();
             formEl.style.display = formEl.style.display === 'flex' ? 'none' : 'flex';
           };
 
@@ -5861,20 +6002,36 @@
           formEl.querySelector('[data-act="save"]').addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
-            const newLoc = formEl.querySelector('[data-field="loc"]').value.trim();
-            const newWagons = formEl.querySelector('[data-field="wagons"]').value.trim();
-            const newLength = formEl.querySelector('[data-field="length"]').value.trim();
-            const newMass = formEl.querySelector('[data-field="mass"]').value.trim();
-            const newKvb = formEl.querySelector('[data-field="kvb"]').value.trim();
-            const newHlp = !!formEl.querySelector('[data-field="hlp"]').checked;
+            const newLoc = formEl.querySelector('[data-field="loc"]').value.trim().toUpperCase();
+            const newUm = !!fUm.checked;
+            const newLoc2 = newUm ? fLoc2.value.trim().toUpperCase() : '';
+            const newHlp = !!fHlp.checked;
+            const newTm = !newHlp && !!fTm.checked;
+            const newCv = !fCv.disabled && !!fCv.checked;
+            const cvArr = newCv ? parseCvList(fCvList.value) : [];
+            const maxCv = newHlp ? (newUm ? 0 : 1) : (newUm ? 7 : 8);
+            if (cvArr.length > maxCv) {
+              showToast(`⚠️ Maximum ${maxCv} EM en CV dans cette configuration`);
+              return;
+            }
+            const newCvList = cvArr.join(' ');
+            const newWagons = (newHlp || newTm) ? '' : formEl.querySelector('[data-field="wagons"]').value.trim();
+            const newLength = (newHlp || newTm) ? '' : formEl.querySelector('[data-field="length"]').value.trim();
+            const newMass = (newHlp || newTm) ? '' : formEl.querySelector('[data-field="mass"]').value.trim();
+            const newKvb = (newHlp || newTm) ? '' : formEl.querySelector('[data-field="kvb"]').value.trim();
 
             // Met à jour l'objet courant pour affichage immédiat
             st.loc = newLoc;
+            st.um = newUm;
+            st.loc2 = newLoc2;
+            st.cv = newCv;
+            st.cvList = newCvList;
             st.wagons = newWagons;
             st.length = newLength;
             st.mass = newMass;
             st.kvb = newKvb;
             st.hlp = newHlp;
+            st.tm = newTm;
 
             if (detailCtx.key) {
               // Sauvegarde en override pour cette journée sans modifier le modèle de la grille
@@ -5892,11 +6049,16 @@
                   }
                   if (targetSt) {
                     targetSt.loc = newLoc;
+                    targetSt.um = newUm;
+                    targetSt.loc2 = newLoc2;
+                    targetSt.cv = newCv;
+                    targetSt.cvList = newCvList;
                     targetSt.wagons = newWagons;
                     targetSt.length = newLength;
                     targetSt.mass = newMass;
                     targetSt.kvb = newKvb;
                     targetSt.hlp = newHlp;
+                    targetSt.tm = newTm;
                   }
                   state.overrides[detailCtx.key] = dayClone;
                   saveState();
@@ -14087,12 +14249,12 @@
             <input type="number" id="rgInDays" min="0" max="50" value="${inDaysVal}">
           </div>
         </div>
-        <div class="grid-2">
-          <div class="field-group">
+        <div class="grid-2" id="rgGrpNightRow">
+          <div class="field-group" id="rgGrpNightMid">
             <label class="field-label">Milieu de nuit (seuil 156h)</label>
             <input type="text" id="rgInNightMid" value="${formatMinsHHMM(inNightMidVal)}">
           </div>
-          <div class="field-group">
+          <div class="field-group" id="rgGrpNightPer">
             <label class="field-label">Période de nuit (seuil 300h)</label>
             <input type="text" id="rgInNightPer" value="${formatMinsHHMM(inNightPerVal)}">
           </div>
@@ -14128,21 +14290,43 @@
       el.addEventListener('input', () => { el.style.borderColor = ''; });
     });
 
+    const chkMidEl = document.getElementById('rgInNightMidReached');
+    const chkPerEl = document.getElementById('rgInNightPerReached');
+    const grpMidEl = document.getElementById('rgGrpNightMid');
+    const grpPerEl = document.getElementById('rgGrpNightPer');
+    const grpRowEl = document.getElementById('rgGrpNightRow');
+    const syncNightFieldsVis = () => {
+      const hideMid = !!(chkMidEl && chkMidEl.checked);
+      const hidePer = !!(chkPerEl && chkPerEl.checked);
+      if (grpMidEl) grpMidEl.style.display = hideMid ? 'none' : 'flex';
+      if (grpPerEl) grpPerEl.style.display = hidePer ? 'none' : 'flex';
+      if (grpRowEl) grpRowEl.style.display = (hideMid && hidePer) ? 'none' : 'grid';
+    };
+    if (chkMidEl) chkMidEl.addEventListener('change', syncNightFieldsVis);
+    if (chkPerEl) chkPerEl.addEventListener('change', syncNightFieldsVis);
+    syncNightFieldsVis();
+
     rgEstModal.classList.add('open');
   }
 
   if (btnRgEstSave) {
     btnRgEstSave.addEventListener('click', () => {
+      const midReachedChk = !!(document.getElementById('rgInNightMidReached') && document.getElementById('rgInNightMidReached').checked);
+      const perReachedChk = !!(document.getElementById('rgInNightPerReached') && document.getElementById('rgInNightPerReached').checked);
       const durFields = [
-        { id: 'rgInRR', key: 'rrMin', label: 'RR — Radio' },
-        { id: 'rgInRA', key: 'raMin', label: 'RA — RHR > 30h' },
-        { id: 'rgInPot', key: 'rgMin', label: 'HRG en cours' },
-        { id: 'rgInNightMid', key: 'nightMidMin', label: 'Milieu de nuit' },
-        { id: 'rgInNightPer', key: 'nightPerMin', label: 'Période de nuit' }
+        { id: 'rgInRR', key: 'rrMin', label: 'RR — Radio', skip: false },
+        { id: 'rgInRA', key: 'raMin', label: 'RA — RHR > 30h', skip: false },
+        { id: 'rgInPot', key: 'rgMin', label: 'HRG en cours', skip: false },
+        { id: 'rgInNightMid', key: 'nightMidMin', label: 'Milieu de nuit', skip: midReachedChk },
+        { id: 'rgInNightPer', key: 'nightPerMin', label: 'Période de nuit', skip: perReachedChk }
       ];
       const parsedVals = {};
       for (let i = 0; i < durFields.length; i++) {
         const f = durFields[i];
+        if (f.skip) {
+          parsedVals[f.key] = 0;
+          continue;
+        }
         const el = document.getElementById(f.id);
         const res = parseHHMMToMinsStrict(el ? el.value : '');
         if (!res.ok) {
@@ -15597,6 +15781,7 @@
   bindUppercasePlaceInput(viaBsInOrig);
   bindUppercasePlaceInput(viaBsInDest);
   bindUppercasePlaceInput(viaBsInStep);
+  bindUppercasePlaceInput(viaBsInLabel);
 
   function updateViaBsTriggerBtnDisplay(btn, viaBsLabel, kmVal) {
     if (!btn) return;
@@ -15797,7 +15982,7 @@
         const chainTxt = Array.isArray(item.vias) && item.vias.length ? item.vias.join(' → ') : 'Direct';
         const itemKm = parseOptionalKm(item.km);
         const kmBadge = itemKm !== null ? ` • ${formatKmVal(itemKm)}` : '';
-        const isCur = String(stepObj.viaBs || '').trim() === String(item.label || '').trim();
+        const isCur = String(stepObj.viaBs || '').trim() === String((item.label || '').toUpperCase()).trim();
         btn.innerHTML = `<div style="display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px;"><span><strong>${escapeAttr(item.label)}</strong>${isCur ? ' ✓' : ''}${kmBadge ? `<span class="viabs-usage-badge" style="margin-left:5px;">${escapeAttr(formatKmVal(itemKm))}</span>` : ''}</span><span class="viabs-usage-badge">${Number(item.usageCount) || 0}×</span></div><div class="train-pick-sub">Via : ${escapeAttr(chainTxt)}</div>`;
         btn.addEventListener('click', () => {
           item.usageCount = (Number(item.usageCount) || 0) + 1;
@@ -15973,7 +16158,7 @@
 
       const orig = normalizeStationCode(viaBsInOrig ? viaBsInOrig.value : '');
       const dest = normalizeStationCode(viaBsInDest ? viaBsInDest.value : '');
-      const label = (viaBsInLabel ? viaBsInLabel.value : '').trim();
+      const label = (viaBsInLabel ? viaBsInLabel.value : '').trim().toUpperCase();
       const viaBsInKmEl = document.getElementById('viaBsInKm');
       const kmVal = parseOptionalKm(viaBsInKmEl ? viaBsInKmEl.value : '');
 
@@ -16051,7 +16236,7 @@
     const filtered = list.filter(item => {
       if (!item) return false;
       if (!q) return true;
-      const hay = `${item.orig || ''} ${item.dest || ''} ${item.label || ''} ${(item.vias || []).join(' ')}`.toUpperCase();
+      const hay = `${item.orig || ''} ${item.dest || ''} ${(item.label || '').toUpperCase()} ${(item.vias || []).join(' ')}`.toUpperCase();
       return hay.includes(q);
     });
 
@@ -16277,7 +16462,7 @@
         orig: normalizeStationCode(it.orig),
         dest: normalizeStationCode(it.dest),
         vias: Array.isArray(it.vias) ? it.vias.map(v => String(v || '').trim().toUpperCase()).filter(Boolean) : [],
-        label: String(it.label || '').trim(),
+        label: String((it.label || '').toUpperCase()).trim(),
         km: parseOptionalKm(it.km)
       }))
     };
@@ -16608,6 +16793,10 @@
     let yearKm = 0;
     let totalKm = 0;
     let totalTrains = 0;
+    let monthTkm = 0;
+    let yearTkm = 0;
+    let totalTkm = 0;
+    let totalTkmTrains = 0;
 
     let cur = new Date(clampedStart.getFullYear(), clampedStart.getMonth(), clampedStart.getDate());
     while (cur <= endDt) {
@@ -16624,6 +16813,15 @@
               totalTrains++;
               if (k.startsWith(targetYearPrefix)) yearKm += km;
               if (k.startsWith(curMonthPrefix)) monthKm += km;
+
+              const massT = parseTrainMassTonnes(st);
+              if (massT > 0) {
+                const tkm = massT * km;
+                totalTkm += tkm;
+                totalTkmTrains++;
+                if (k.startsWith(targetYearPrefix)) yearTkm += tkm;
+                if (k.startsWith(curMonthPrefix)) monthTkm += tkm;
+              }
             }
           });
         });
@@ -16637,6 +16835,10 @@
       yearKm: round1(yearKm),
       totalKm: round1(totalKm),
       totalTrains,
+      monthTkm: Math.round(monthTkm),
+      yearTkm: Math.round(yearTkm),
+      totalTkm: Math.round(totalTkm),
+      totalTkmTrains,
       targetYear
     };
   }
@@ -16668,6 +16870,30 @@
       </div>
     `;
     rhSummaryGrid.appendChild(card);
+
+    const tkmCard = document.createElement('div');
+    tkmCard.className = 'rh-sum-card is-full is-km';
+    tkmCard.innerHTML = `
+      <div class="rh-sum-head">
+        <span class="rh-sum-code">🚂 Trafic fret (t·km)</span>
+        <span class="rh-sum-sub">${stats.totalTkmTrains} train${stats.totalTkmTrains > 1 ? 's' : ''} chargé${stats.totalTkmTrains > 1 ? 's' : ''}</span>
+      </div>
+      <div class="km-stats-row">
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Mois en cours</div>
+          <div class="km-stat-val">${formatTkmVal(stats.monthTkm)}</div>
+        </div>
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Année ${stats.targetYear}</div>
+          <div class="km-stat-val">${formatTkmVal(stats.yearTkm)}</div>
+        </div>
+        <div class="km-stat-box">
+          <div class="km-stat-lbl">Total cumulé</div>
+          <div class="km-stat-val">${formatTkmVal(stats.totalTkm)}</div>
+        </div>
+      </div>
+    `;
+    rhSummaryGrid.appendChild(tkmCard);
   }
 
   // Boutons « Bug / Idée » (mailto pré-rempli vers agenda-roulement@outlook.fr)
