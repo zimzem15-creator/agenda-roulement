@@ -1,9 +1,10 @@
-const CACHE_NAME = 'agenda-roulement-pwa-v1.19';
+const CACHE_NAME = 'agenda-roulement-pwa-v1.20';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './js/constants.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'

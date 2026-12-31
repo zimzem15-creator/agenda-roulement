@@ -1,21 +1,18 @@
+import {
+  MONTHS_FR,
+  MONTHS_SHORT,
+  DAYS_LETTER,
+  DAYS_SHORT_MON,
+  DAYS_FULL_MON,
+  DAYS_FULL
+} from './js/constants.js';
+
 (function() {
   'use strict';
 
   // =========================================================================
   // 1. CONSTANTES & PARSEURS RAPIDES (1232 -> 12:32, 1801 -> 18/01)
   // =========================================================================
-  const MONTHS_FR = [
-    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
-  ];
-  const MONTHS_SHORT = [
-    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'
-  ];
-  const DAYS_LETTER = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
-  const DAYS_SHORT_MON = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  const DAYS_FULL_MON = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-  const DAYS_FULL = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 
   function normalizeTime(raw) {
     if (!raw) return '';
