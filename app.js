@@ -8492,7 +8492,7 @@ Navigateur : ${ua}`
     const btnFull = document.getElementById('btnPresetFull');
     if (btnFull) {
       btnFull.addEventListener('click', () => {
-        state.features = makeDefaultFeatures();
+        state.features = makeDefaultState().features;
         saveState();
         applyFeatureFlags();
         rerenderVisibleMonths();
